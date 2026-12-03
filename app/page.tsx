@@ -229,16 +229,10 @@ export default function Page() {
   }
 
   return (
-    <main className={`flex min-h-screen items-center justify-center bg-secondary ${visibleStage === "clinical" ? "p-0" : "p-0 sm:p-6"}`}>
-      <PhoneFrame fullWidth={visibleStage === "clinical"}>{renderPhoneContent()}</PhoneFrame>
+    <main className="min-h-screen w-full bg-secondary">
+      <div className="relative h-[100dvh] w-full overflow-hidden bg-card">
+        {renderPhoneContent()}
+      </div>
     </main>
-  )
-}
-
-function PhoneFrame({ children, fullWidth = false }: { children: React.ReactNode; fullWidth?: boolean }) {
-  return (
-    <div className={`relative w-full overflow-hidden bg-card ${fullWidth ? "h-[100dvh]" : "h-[100dvh] sm:h-[min(812px,calc(100dvh-3rem))] sm:w-[390px] sm:rounded-[2.5rem] sm:border-8 sm:border-foreground/90 sm:shadow-2xl"}`}>
-      <div className="relative h-full w-full overflow-hidden">{children}</div>
-    </div>
   )
 }
