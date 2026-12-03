@@ -41,16 +41,15 @@ export function TabBar({
         <TabButton key={t.id} tab={t} active={active === t.id} onClick={() => onNavigate(t.id)} />
       ))}
 
-      <div className="relative w-14">
-        <button
-          type="button"
-          onClick={onAdd}
-          aria-label="Add new report"
-          className="absolute -top-9 left-1/2 grid h-14 w-14 -translate-x-1/2 place-items-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-accent/40 ring-4 ring-card transition hover:brightness-110"
-        >
-          <Plus className="h-7 w-7" strokeWidth={2.5} />
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={onAdd}
+        aria-label="Add new report"
+        className="flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-medium text-accent transition hover:brightness-110"
+      >
+        <Plus className="size-5" strokeWidth={2.5} />
+        Add
+      </button>
 
       {tabs.slice(2).map((t) => (
         <TabButton key={t.id} tab={t} active={active === t.id} onClick={() => onNavigate(t.id)} />
