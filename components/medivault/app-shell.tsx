@@ -41,7 +41,7 @@ export function AppShell({
   }
 
   return (
-    <div className="grid h-full min-h-0 grid-rows-[auto_1fr_auto] bg-background text-foreground md:grid-cols-[248px_minmax(0,1fr)] md:grid-rows-1">
+    <div className="grid h-full min-h-0 grid-rows-1 bg-background text-foreground md:grid-cols-[248px_minmax(0,1fr)]">
       <aside className="hidden min-h-0 flex-col border-r border-border bg-card md:flex">
         <div className="border-b border-border px-6 py-6"><Logo size="sm" /><p className="mt-3 text-xs text-muted-foreground">A bond that cares, always there.</p></div>
         <nav aria-label="Main navigation" className="flex flex-1 flex-col gap-1 p-3">
@@ -50,7 +50,7 @@ export function AppShell({
         <div className="border-t border-border p-3"><button type="button" onClick={onLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"><LogOut className="size-4" /> Log Out</button><p className="mt-3 px-3 text-[11px] text-muted-foreground">Card ID <span className="font-bold text-primary">{user.cardId || "Pending"}</span></p></div>
       </aside>
 
-      <div className="col-span-1 row-span-1 flex min-h-0 flex-col md:col-start-2 md:row-start-1">
+      <div className="relative col-span-1 row-span-1 flex min-h-0 flex-col md:col-start-2 md:row-start-1">
         <header className="relative z-20 flex items-center justify-between border-b border-border bg-card/90 px-4 py-3 backdrop-blur-md md:px-8 md:py-4">
           <div className="flex items-center gap-3 md:hidden"><button type="button" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="grid size-10 place-items-center rounded-xl border border-border bg-background text-primary">{menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}</button><div className="leading-tight"><p className="text-sm font-bold">LyfeVault</p><p className="text-[11px] text-muted-foreground">{user.cardId || "Card ID pending"}</p></div></div>
           <div className="hidden md:block"><p className="text-xs text-muted-foreground">Welcome back</p><h1 className="text-lg font-bold">{user.name || user.email}</h1></div>

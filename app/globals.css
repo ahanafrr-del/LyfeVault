@@ -162,6 +162,11 @@
   }
 }
 
+body:has(main[data-app-shell]) > header,
+body:has(main[data-app-shell]) > footer {
+  display: none;
+}
+
 @keyframes mv-scan {
   0% {
     transform: translateY(0);

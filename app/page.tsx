@@ -176,7 +176,7 @@ export default function Page() {
                 ))}
               {tab === "timeline" && <Timeline user={user} showBack={false} />}
               {tab === "insurance" && <InsuranceSection readOnly={minor} />}
-              {tab === "emergency" && <EmergencyView profile={user} onBack={() => setTab("home")} allowIncidentLogging={!minor} />}
+              {tab === "emergency" && <EmergencyView profile={user} onBack={() => setTab("home")} />}
               {tab === "privacy" && <PrivacySection onLogout={handleLogout} readOnly={minor} />}
               {tab === "notifications" && (
                 <div className="flex h-full flex-col bg-secondary">
@@ -211,7 +211,7 @@ export default function Page() {
 
   if (visibleStage === "app" && user) {
     return (
-      <main className="min-h-screen bg-background">
+      <main data-app-shell className="min-h-screen bg-background">
         <div className="h-[100dvh] min-h-[560px] w-full md:h-screen md:min-h-0">
           <AppShell
             user={user}

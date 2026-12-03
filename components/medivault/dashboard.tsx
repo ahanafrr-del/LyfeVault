@@ -165,8 +165,8 @@ export function Dashboard({
         </div>
       </div>
 
-      <div className="mt-4 grid gap-3 px-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="flex items-center gap-3 rounded-2xl border border-primary/15 bg-card px-4 py-3.5 shadow-sm">
+      <div className="mt-4 grid gap-3 px-4 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/15 bg-card px-4 py-3.5 shadow-sm">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><CreditCard className="size-5" /></span>
           <div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Your LyfeVault Card ID</p><p className="mt-0.5 font-mono text-xl font-black tracking-[0.12em] text-primary">{user.cardId || "Assigning…"}</p><a href={user.cardId ? `/c/${encodeURIComponent(user.cardId)}` : undefined} className="mt-1 inline-block text-xs font-semibold text-primary underline underline-offset-2">View emergency card</a></div>
           <span className="rounded-full bg-accent/10 px-2.5 py-1 text-[10px] font-bold text-accent">Emergency ready</span>
@@ -174,7 +174,7 @@ export function Dashboard({
         {user.cardId && <CardQr cardId={user.cardId} />}
       </div>
 
-      {!readOnly && <section className="mt-4 rounded-2xl border border-border bg-card p-4 shadow-sm" aria-labelledby="subscription-heading">
+      {!readOnly && <section className="mx-4 mt-4 rounded-2xl border border-border bg-card p-4 shadow-sm" aria-labelledby="subscription-heading">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><h2 id="subscription-heading" className="text-sm font-bold text-foreground">{user.subscriptionStatus === "active" ? "Subscription active" : "6-month free trial"}</h2><p className="mt-1 text-xs text-muted-foreground">{user.subscriptionStatus === "active" ? "Manage your LyfeVault renewal below." : daysRemaining === null ? "Your trial is active." : daysRemaining > 0 ? `${daysRemaining} days remaining · trial ends ${user.trialEndsAt.slice(0, 10)}` : "Your free trial has ended."}</p></div>
         </div>
@@ -247,7 +247,8 @@ function CardQr({ cardId }: { cardId: string }) {
 
   useEffect(() => {
     let active = true
-    QRCode.toDataURL(`${window.location.origin}/c/${encodeURIComponent(cardId)}`, { width: 180, margin: 1, errorCorrectionLevel: "M" })
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://lyfevault-bay.vercel.app").replace(/\/$/, "")
+    QRCode.toDataURL(`${siteUrl}/c/${encodeURIComponent(cardId)}`, { width: 180, margin: 1, errorCorrectionLevel: "M" })
       .then((url) => { if (active) setDataUrl(url) })
       .catch(() => { if (active) setDataUrl("") })
     return () => { active = false }
