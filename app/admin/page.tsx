@@ -1,1 +1,127 @@
+import { headers } from "next/headers";
+import { createClient } from "@supabase/supabase-js";
 
+export const dynamic = "force-dynamic";
+
+function getSupabaseServer() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+  return createClient(url, key, { auth: { persistSession: false } });
+}
+
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ passcode?: string }>;
+}) {
+  const resolvedParams = await searchParams;
+  const providedPasscode = resolvedParams.passcode;
+  const requiredPasscode = process.env.ADMIN_PASSCODE || "lyfevault2026";
+
+  if (providedPasscode !== requiredPasscode) {
+    return (
+      <main className="mx-auto max-w-md px-4 py-16">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+          <h1 className="text-xl font-bold text-slate-900">Admin Access Required</h1>
+          <p className="mt-2 text-sm text-slate-600">
+            Enter the secure admin passcode to access the registered profiles and generated QR links.
+          </p>
+          <form method="GET" className="mt-6 flex gap-2">
+            <input
+              type="password"
+              name="passcode"
+              placeholder="Enter passcode"
+              className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+              required
+            />
+            <button
+              type="submit"
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              Access
+            </button>
+          </form>
+        </div>
+      </main>
+    );
+  }
+
+  const supabase = getSupabaseServer();
+  const { data: profiles, error } = await supabase
+    .from("profiles")
+    .select("id, name, full_name, email, card_id, vault_id, created_at")
+    .order("created_at", { ascending: false });
+
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://lyfevault-bay.vercel.app";
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8">
+      <div className="border-b border-slate-200 pb-5">
+        <h1 className="text-2xl font-bold text-slate-900">Admin Control Dashboard</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Viewing all registered member profiles and their direct public emergency snapshot links.
+        </p>
+      </div>
+
+      {error ? (
+        <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          Error loading profiles: {error.message}
+        </div>
+      ) : !profiles || profiles.length === 0 ? (
+        <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-8 text-center text-slate-500">
+          No registered profiles found in the database.
+        </div>
+      ) : (
+        <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-600 border-b border-slate-200">
+                <tr>
+                  <th className="px-6 py-4">Member Name</th>
+                  <th className="px-6 py-4">Account Email</th>
+                  <th className="px-6 py-4">Card / Vault ID</th>
+                  <th className="px-6 py-4">Public Snapshot Link</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-700">
+                {profiles.map((profile) => {
+                  const identifier = profile.vault_id || profile.card_id || "UNASSIGNED";
+                  const snapshotUrl = `${baseUrl}/emergency/${identifier}`;
+                  const displayName = profile.full_name || profile.name || "Unnamed Member";
+
+                  return (
+                    <tr key={profile.id} className="hover:bg-slate-50/50">
+                      <td className="px-6 py-4 font-semibold text-slate-900">
+                        {displayName}
+                      </td>
+                      <td className="px-6 py-4 font-mono text-xs text-slate-500">
+                        {profile.email || "No email"}
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 font-mono text-xs font-medium text-slate-800">
+                          {identifier}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <a
+                          href={snapshotUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-mono text-xs text-blue-600 hover:underline break-all block max-w-xs"
+                        >
+                          {snapshotUrl}
+                        </a>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
