@@ -1,5 +1,6 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { SiteFooter, SiteHeader } from '@/components/medivault/site-navigation'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -38,7 +39,9 @@ export default function RootLayout({
   return (
     <html lang="en" className="light bg-secondary">
       <body className="antialiased">
+        <SiteHeader />
         {children}
+        <SiteFooter />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
