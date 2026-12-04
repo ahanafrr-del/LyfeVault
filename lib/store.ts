@@ -239,7 +239,10 @@ function mapReportRow(row: ReportRow): MedicalReport {
   }
 }
 
-async function fetchFullProfileByEmail(email: string, authUserId?: string): Promise<{ row: ProfileRow; profile: UserProfile } | null> {
+async function fetchFullProfileByEmail(
+  email: string,
+  authUserId?: string,
+): Promise<{ row: ProfileRow; profile: UserProfile } | null> {
   const key = normalizeEmail(email)
   if (!key && !authUserId) return null
 
@@ -983,6 +986,12 @@ export function generateParentalCode(length = 8): string {
   }
 
   return required.join("")
+}
+
+export function validateParentalCode(code: string): boolean {
+  const trimmed = code.trim()
+  if (trimmed.length < 5 || trimmed.length > 12) return false
+  return /[A-Z]/.test(trimmed) && /[0-9]/.test(trimmed) && /[^A-Za-z0-9]/.test(trimmed)
 }
 
 export type ParsedPractitionerQr = {
