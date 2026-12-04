@@ -248,16 +248,14 @@ export function validateParentalCode(code: string): { ok: boolean; error?: strin
 }
 
 export function buildEmergencySnapshotUrl(cardId: string, origin?: string): string {
-  const normalized = encodeURIComponent(cardId.trim().toUpperCase())
+  const normalized = encodeURIComponent(normalizeCardId(cardId))
   const baseOrigin =
     origin ??
     (typeof window !== "undefined"
       ? window.location.origin
       : process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "")
   const cleanOrigin = baseOrigin.replace(/\/+$/, "")
-  return cleanOrigin
-    ? `${cleanOrigin}/emergency/snapshot/${normalized}`
-    : `/emergency/snapshot/${normalized}`
+  return cleanOrigin ? `${cleanOrigin}/c/${normalized}` : `/c/${normalized}`
 }
 
 export function uid(): string {
@@ -273,6 +271,9 @@ function normalizeEmail(email: string): string {
 
 function normalizeCardId(cardId: string): string {
   const trimmed = cardId.trim().toUpperCase()
+  if (/^(1[0-9]{3}|2000)$/.test(trimmed)) {
+    return `LV-${trimmed}`
+  }
   const compact = trimmed.replace(/[^A-Z0-9]/g, "")
   if (compact.startsWith("LV") && compact.length > 2) {
     return `LV-${compact.slice(2)}`
