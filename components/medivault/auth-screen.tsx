@@ -9,6 +9,10 @@ import { ForgotPasswordModal } from "./forgot-password"
 import { LegalFooter, LegalLinks } from "./legal"
 import { computeAge, type StoreApi, type UserProfile } from "@/lib/store"
 
+function generateCardNumber() {
+  return String(Math.floor(1000 + Math.random() * 1001))
+}
+
 export function AuthScreen({
   store,
   onAuthed,
@@ -32,7 +36,6 @@ export function AuthScreen({
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [cardId, setCardId] = useState("")
-  const [customCardId, setCustomCardId] = useState("")
   const [name, setName] = useState("")
   const [dob, setDob] = useState("")
   const age = computeAge(dob)
@@ -57,16 +60,23 @@ export function AuthScreen({
         onAuthed("login")
       } else {
         if (!name.trim() || !email.trim() || !password || !dob) return setError("Enter your name, date of birth, email, and password.")
-        if (!/^((1[0-9]{3})|2000)$/.test(customCardId)) return setError("Choose an unclaimed Card ID from LV-1000 through LV-2000.")
         if (!agreeTerms)
           return setError("Consent to the Privacy Policy and health-data processing is required to register.")
-        const res = await store.register({
-          name: name.trim(),
-          email: email.trim(),
-          password,
-          dob,
-          cardId: `LV-${customCardId}`,
-        })
+
+        let res: { ok: boolean; error?: string } = { ok: false, error: "Sign up failed" }
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const generatedId = `LV-${generateCardNumber()}`
+          res = await store.register({
+            name: name.trim(),
+            email: email.trim(),
+            password,
+            dob,
+            cardId: generatedId,
+          })
+          if (res.ok) break
+          if (!res.error?.toLowerCase().includes("card")) break
+        }
+
         if (!res.ok) return setError(res.error || "Sign up failed")
         onAuthed("signup")
       }
@@ -148,20 +158,6 @@ export function AuthScreen({
               />
             </Field>
             {dob && age !== null && <p className="-mt-2 px-1 text-xs text-muted-foreground">Age: <span className="font-semibold text-foreground">{age} years</span> · {age < 18 ? "Minor account · read-only by default" : "Adult account · full access"}</p>}
-            <div className="flex items-center overflow-hidden rounded-xl border border-border bg-input focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
-              <span className="border-r border-border px-4 py-3 text-sm font-bold tracking-wide text-primary">LV-</span>
-              <input
-                className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm tracking-[0.18em] text-foreground outline-none placeholder:tracking-normal"
-                aria-label="Required Card ID number"
-                inputMode="numeric"
-                pattern="(1[0-9]{3}|2000)"
-                maxLength={4}
-                placeholder="1000–2000"
-                required
-                value={customCardId}
-                onChange={(e) => setCustomCardId(e.target.value.replace(/\D/g, "").slice(0, 4))}
-              />
-            </div>
           </>
         )}
 
