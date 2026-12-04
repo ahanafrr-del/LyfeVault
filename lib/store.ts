@@ -243,7 +243,11 @@ async function fetchFullProfileByEmail(email: string, authUserId?: string): Prom
   const key = normalizeEmail(email)
   if (!key && !authUserId) return null
 
-  const profileQuery = supabase.from("profiles").select("auth_user_id,email,name,dob,blood_group,gender,card_id,main_profile_id,trial_ends_at,subscription_status,subscription_plan,allergies,conditions,medications,contacts,updated_at")
+  const profileQuery = supabase
+    .from("profiles")
+    .select(
+      "auth_user_id,email,name,dob,blood_group,gender,card_id,main_profile_id,trial_ends_at,subscription_status,subscription_plan,allergies,conditions,medications,contacts,updated_at",
+    )
   const { data: profileData, error: profileError } = authUserId
     ? await profileQuery.eq("auth_user_id", authUserId).maybeSingle()
     : await profileQuery.eq("email", key).maybeSingle()
@@ -259,12 +263,16 @@ async function fetchFullProfileByEmail(email: string, authUserId?: string): Prom
   const [{ data: reportsData, error: reportsError }, { data: dependentsData, error: dependentsError }] = await Promise.all([
     supabase
       .from("medical_reports")
-      .select("id,owner_email,doctor_name,specialization,clinic,date,time,license_number,file_name,notes,created_at,file_path,uploaded_by_role,doctor_mmc_id,dependent_id")
+      .select(
+        "id,owner_email,doctor_name,specialization,clinic,date,time,license_number,file_name,notes,created_at,file_path,uploaded_by_role,doctor_mmc_id,dependent_id",
+      )
       .eq("owner_email", key)
       .order("created_at", { ascending: false }),
     supabase
       .from("dependents")
-      .select("id,owner_email,name,dob,relationship,blood_group,allergies,conditions,medications,contacts,assigned_email,card_id,medi_tag_id")
+      .select(
+        "id,owner_email,name,dob,relationship,blood_group,allergies,conditions,medications,contacts,assigned_email,card_id,medi_tag_id",
+      )
       .eq("owner_email", key),
   ])
 
@@ -272,11 +280,13 @@ async function fetchFullProfileByEmail(email: string, authUserId?: string): Prom
   if (dependentsError) throw new Error(dependentsError.message)
 
   const mappedReports = (reportsData ?? []).map((item) => mapReportRow(item as ReportRow))
-  const signedReports = await Promise.all(mappedReports.map(async (report) => {
-    if (!report.filePath) return report
-    const { data } = await supabase.storage.from("medical-reports").createSignedUrl(report.filePath, 300)
-    return { ...report, fileUrl: data?.signedUrl }
-  }))
+  const signedReports = await Promise.all(
+    mappedReports.map(async (report) => {
+      if (!report.filePath) return report
+      const { data } = await supabase.storage.from("medical-reports").createSignedUrl(report.filePath, 300)
+      return { ...report, fileUrl: data?.signedUrl }
+    }),
+  )
 
   const profile = normalizeUser({
     name: row.name ?? "",
@@ -301,13 +311,19 @@ async function fetchFullProfileByEmail(email: string, authUserId?: string): Prom
   return { row, profile }
 }
 
-async function loadOrCreateAuthenticatedProfile(user: { id: string; email?: string; user_metadata?: Record<string, unknown> }): Promise<UserProfile | null> {
+async function loadOrCreateAuthenticatedProfile(user: {
+  id: string
+  email?: string
+  user_metadata?: Record<string, unknown>
+}): Promise<UserProfile | null> {
   const email = normalizeEmail(user.email ?? "")
   if (!email) return null
 
   const { data: linkedRow, error: linkedError } = await supabase
     .from("dependents")
-    .select("id,owner_email,name,dob,relationship,blood_group,allergies,conditions,medications,contacts,assigned_email,card_id,medi_tag_id")
+    .select(
+      "id,owner_email,name,dob,relationship,blood_group,allergies,conditions,medications,contacts,assigned_email,card_id,medi_tag_id",
+    )
     .eq("assigned_email", email)
     .maybeSingle()
   if (linkedError) throw new Error(linkedError.message)
@@ -315,16 +331,20 @@ async function loadOrCreateAuthenticatedProfile(user: { id: string; email?: stri
     const dependent = mapDependentRow(linkedRow as DependentRow)
     const { data: linkedReports, error: linkedReportsError } = await supabase
       .from("medical_reports")
-      .select("id,owner_email,doctor_name,specialization,clinic,date,time,license_number,file_name,notes,created_at,file_path,uploaded_by_role,doctor_mmc_id,dependent_id")
+      .select(
+        "id,owner_email,doctor_name,specialization,clinic,date,time,license_number,file_name,notes,created_at,file_path,uploaded_by_role,doctor_mmc_id,dependent_id",
+      )
       .eq("dependent_id", dependent.id)
       .order("created_at", { ascending: false })
     if (linkedReportsError) throw new Error(linkedReportsError.message)
-    const reports = await Promise.all((linkedReports ?? []).map(async (item) => {
-      const report = mapReportRow(item as ReportRow)
-      if (!report.filePath) return report
-      const { data } = await supabase.storage.from("medical-reports").createSignedUrl(report.filePath, 300)
-      return { ...report, fileUrl: data?.signedUrl }
-    }))
+    const reports = await Promise.all(
+      (linkedReports ?? []).map(async (item) => {
+        const report = mapReportRow(item as ReportRow)
+        if (!report.filePath) return report
+        const { data } = await supabase.storage.from("medical-reports").createSignedUrl(report.filePath, 300)
+        return { ...report, fileUrl: data?.signedUrl }
+      }),
+    )
     return { ...dependentAsUser({ email } as UserProfile, dependent), reports }
   }
 
@@ -349,10 +369,7 @@ async function syncDependentsToSupabase(ownerEmail: string, dependents: Dependen
     .filter((id) => !keepIds.has(id))
 
   if (removeIds.length > 0) {
-    const { error: deleteError } = await supabase
-      .from("dependents")
-      .delete()
-      .in("id", removeIds)
+    const { error: deleteError } = await supabase.from("dependents").delete().in("id", removeIds)
     if (deleteError) throw new Error(deleteError.message)
   }
 
@@ -379,7 +396,16 @@ async function syncDependentsToSupabase(ownerEmail: string, dependents: Dependen
   }
 }
 
-type AuthData = { name: string; email: string; password: string; dob: string; cardId: string; parentalMasterKey?: string; bloodGroup?: string; gender?: string }
+type AuthData = {
+  name: string
+  email: string
+  password: string
+  dob: string
+  cardId: string
+  parentalMasterKey?: string
+  bloodGroup?: string
+  gender?: string
+}
 
 const PARENTAL_KEY_ITERATIONS = 310_000
 
@@ -390,7 +416,11 @@ function bytesToHex(bytes: Uint8Array): string {
 async function hashParentalKey(key: string, saltHex: string): Promise<string> {
   const salt = Uint8Array.from(saltHex.match(/.{1,2}/g) ?? [], (byte) => Number.parseInt(byte, 16))
   const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), "PBKDF2", false, ["deriveBits"])
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: PARENTAL_KEY_ITERATIONS, hash: "SHA-256" }, material, 256)
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations: PARENTAL_KEY_ITERATIONS, hash: "SHA-256" },
+    material,
+    256,
+  )
   return bytesToHex(new Uint8Array(bits))
 }
 
@@ -425,7 +455,10 @@ export function useStore(): StoreApi {
     let active = true
     ;(async () => {
       try {
-        const { data: { user }, error } = await supabase.auth.getUser()
+        const {
+          data: { user },
+          error,
+        } = await supabase.auth.getUser()
         if (error || !user) {
           if (active) {
             setCurrentUser(null)
@@ -445,7 +478,9 @@ export function useStore(): StoreApi {
         }
       }
     })()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [])
 
   const register: StoreApi["register"] = useCallback(async (data) => {
@@ -460,8 +495,12 @@ export function useStore(): StoreApi {
     if (!/^LV-(1[0-9]{3}|2000)$/i.test(customCardId)) {
       return { ok: false, error: "Choose a Card ID from LV-1000 through LV-2000." }
     }
-    const { data: isCardIdAvailable, error: availabilityError } = await supabase.rpc("is_card_id_available", { check_card_id: customCardId.toUpperCase() })
-    if (availabilityError || typeof isCardIdAvailable !== "boolean") return { ok: false, error: "Card ID availability could not be verified. Try again." }
+    const { data: isCardIdAvailable, error: availabilityError } = await supabase.rpc("is_card_id_available", {
+      check_card_id: customCardId.toUpperCase(),
+    })
+    if (availabilityError || typeof isCardIdAvailable !== "boolean") {
+      return { ok: false, error: "Card ID availability could not be verified. Try again." }
+    }
     if (!isCardIdAvailable) return { ok: false, error: "That Card ID is already claimed. Choose another one." }
 
     const trialStartedAt = new Date()
@@ -486,7 +525,8 @@ export function useStore(): StoreApi {
         email,
         password,
         options: {
-          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`,
+          emailRedirectTo:
+            process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`,
           data: {
             name: profile.name,
             dob: profile.dob,
@@ -519,7 +559,7 @@ export function useStore(): StoreApi {
             ok: false,
             error:
               signInError?.message ||
-              "Account created, but automatic sign-in failed. Confirm 'Confirm email' is disabled in Supabase Auth and try signing in.",
+              "Could not sign in immediately after sign-up. Confirm 'Confirm email' is disabled in Supabase Auth and try again.",
           }
         }
         authenticatedUser = signInData.user
@@ -570,7 +610,10 @@ export function useStore(): StoreApi {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ cardId: target.toUpperCase(), password }),
       })
-      const result = await response.json() as { error?: string; session?: { access_token: string; refresh_token: string } }
+      const result = (await response.json()) as {
+        error?: string
+        session?: { access_token: string; refresh_token: string }
+      }
       if (!response.ok || !result.session) {
         return { ok: false, error: result.error ?? "Card ID or password is incorrect." }
       }
@@ -617,8 +660,18 @@ export function useStore(): StoreApi {
   }, [])
 
   const verifyParentalMasterKey: StoreApi["verifyParentalMasterKey"] = useCallback(async (key) => {
-    const { data: { user }, error } = await supabase.auth.getUser()
-    if (error || !user || typeof user.user_metadata?.parental_master_key_salt !== "string" || typeof user.user_metadata?.parental_master_key_hash !== "string") return false
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser()
+    if (
+      error ||
+      !user ||
+      typeof user.user_metadata?.parental_master_key_salt !== "string" ||
+      typeof user.user_metadata?.parental_master_key_hash !== "string"
+    ) {
+      return false
+    }
     try {
       const candidate = await hashParentalKey(key, user.user_metadata.parental_master_key_salt)
       return candidate === user.user_metadata.parental_master_key_hash
@@ -655,11 +708,20 @@ export function useStore(): StoreApi {
   }, [])
 
   const updateStoredProfile = useCallback(async (update: (profile: UserProfile) => UserProfile) => {
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser()
     const email = normalizeEmail(user?.email ?? "")
     if (authError || !email) throw new Error("Sign in to update your profile.")
 
-    const { data: linkedRow, error: linkedError } = await supabase.from("dependents").select("id,owner_email,name,dob,relationship,blood_group,allergies,conditions,medications,contacts,assigned_email,card_id,medi_tag_id").eq("assigned_email", email).maybeSingle()
+    const { data: linkedRow, error: linkedError } = await supabase
+      .from("dependents")
+      .select(
+        "id,owner_email,name,dob,relationship,blood_group,allergies,conditions,medications,contacts,assigned_email,card_id,medi_tag_id",
+      )
+      .eq("assigned_email", email)
+      .maybeSingle()
     if (linkedError) throw new Error(linkedError.message)
     if (linkedRow) {
       const linkedProfile = dependentAsUser({ email } as UserProfile, mapDependentRow(linkedRow as DependentRow))
@@ -729,7 +791,9 @@ export function useStore(): StoreApi {
     try {
       const { data: depRow, error } = await supabase
         .from("dependents")
-        .select("id,owner_email,name,dob,relationship,blood_group,allergies,conditions,medications,contacts,assigned_email,card_id,medi_tag_id")
+        .select(
+          "id,owner_email,name,dob,relationship,blood_group,allergies,conditions,medications,contacts,assigned_email,card_id,medi_tag_id",
+        )
         .eq("assigned_email", key)
         .maybeSingle()
       if (error || !depRow) return null
@@ -745,7 +809,10 @@ export function useStore(): StoreApi {
   }, [])
 
   const addReport: StoreApi["addReport"] = useCallback(async (report) => {
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser()
     const email = normalizeEmail(user?.email ?? "")
     if (authError || !email) throw new Error("Sign in to add a report.")
 
@@ -773,44 +840,62 @@ export function useStore(): StoreApi {
     if (refreshed) setCurrentUser(refreshed.profile)
   }, [])
 
-  const updateProfile: StoreApi["updateProfile"] = useCallback(async (partial) => {
-    await updateStoredProfile((profile) => ({ ...profile, ...partial, email: profile.email, password: "" }))
-  }, [updateStoredProfile])
+  const updateProfile: StoreApi["updateProfile"] = useCallback(
+    async (partial) => {
+      await updateStoredProfile((profile) => ({ ...profile, ...partial, email: profile.email, password: "" }))
+    },
+    [updateStoredProfile],
+  )
 
   const addDependent: StoreApi["addDependent"] = useCallback(async () => {
     throw new Error("Dependents must complete the Gmail verification flow before they can be linked.")
   }, [])
 
   const updateDependent: StoreApi["updateDependent"] = useCallback(async (id, partial) => {
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser()
     const email = normalizeEmail(user?.email ?? "")
     if (authError || !email) throw new Error("Sign in to update this dependent.")
     const loaded = await fetchFullProfileByEmail(email)
     const dependent = loaded?.profile.dependents.find((item) => item.id === id)
     if (!dependent) throw new Error("The linked dependent could not be found.")
-    const updated = { ...dependent, ...partial, id, assignedEmail: normalizeEmail(partial.assignedEmail ?? dependent.assignedEmail) }
-    const { error } = await supabase.from("dependents").update({
-      name: updated.name,
-      dob: updated.dob,
-      relationship: updated.relationship,
-      blood_group: updated.bloodGroup,
-      allergies: updated.allergies,
-      conditions: updated.conditions,
-      medications: updated.medications,
-      contacts: updated.contacts,
-      card_id: updated.cardId || null,
-    }).eq("id", id).eq("owner_email", email)
+    const updated = {
+      ...dependent,
+      ...partial,
+      id,
+      assignedEmail: normalizeEmail(partial.assignedEmail ?? dependent.assignedEmail),
+    }
+    const { error } = await supabase
+      .from("dependents")
+      .update({
+        name: updated.name,
+        dob: updated.dob,
+        relationship: updated.relationship,
+        blood_group: updated.bloodGroup,
+        allergies: updated.allergies,
+        conditions: updated.conditions,
+        medications: updated.medications,
+        contacts: updated.contacts,
+        card_id: updated.cardId || null,
+      })
+      .eq("id", id)
+      .eq("owner_email", email)
     if (error) throw new Error(error.message)
     const refreshed = await fetchFullProfileByEmail(email)
     if (refreshed) setCurrentUser(refreshed.profile)
   }, [])
 
-  const removeDependent: StoreApi["removeDependent"] = useCallback(async (id) => {
-    await updateStoredProfile((profile) => ({
-      ...profile,
-      dependents: profile.dependents.filter((dependent) => dependent.id !== id),
-    }))
-  }, [updateStoredProfile])
+  const removeDependent: StoreApi["removeDependent"] = useCallback(
+    async (id) => {
+      await updateStoredProfile((profile) => ({
+        ...profile,
+        dependents: profile.dependents.filter((dependent) => dependent.id !== id),
+      }))
+    },
+    [updateStoredProfile],
+  )
 
   return {
     ready,
@@ -835,6 +920,25 @@ export function useStore(): StoreApi {
   }
 }
 
+export const SPECIALIZATIONS = [
+  "Cardiology",
+  "Dermatology",
+  "Endocrinology",
+  "ENT (Otolaryngology)",
+  "Gastroenterology",
+  "General Medicine",
+  "Gynecology & Obstetrics",
+  "Neurology",
+  "Oncology",
+  "Ophthalmology",
+  "Orthopedics",
+  "Pediatrics",
+  "Psychiatry",
+  "Pulmonology",
+  "Radiology",
+  "Urology",
+] as const
+
 export function computeAge(dob: string): number | null {
   if (!dob) return null
   const birth = new Date(dob)
@@ -846,6 +950,71 @@ export function computeAge(dob: string): number | null {
   return age
 }
 
+export function isChildProfile(dob?: string | null): boolean {
+  const age = computeAge(dob ?? "")
+  return age !== null && age < 18
+}
+
 export function uid(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
+}
+
+export function generateParentalCode(length = 8): string {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+  const lower = "abcdefghjkmnpqrstuvwxyz"
+  const digits = "23456789"
+  const special = "!@#$%&*"
+  const all = upper + lower + digits + special
+
+  const pick = (pool: string) => {
+    const idx = crypto.getRandomValues(new Uint32Array(1))[0] % pool.length
+    return pool[idx]
+  }
+
+  const required = [pick(upper), pick(lower), pick(digits), pick(special)]
+  const targetLen = Math.max(5, Math.min(12, length))
+  while (required.length < targetLen) {
+    required.push(pick(all))
+  }
+
+  for (let i = required.length - 1; i > 0; i--) {
+    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1)
+    ;[required[i], required[j]] = [required[j], required[i]]
+  }
+
+  return required.join("")
+}
+
+export type ParsedPractitionerQr = {
+  valid: boolean
+  registrationId: string
+  practitionerName?: string
+  council?: string
+  raw: string
+}
+
+export function recognizeOfficialMmcKydQr(rawPayload: string): ParsedPractitionerQr {
+  const trimmed = rawPayload.trim()
+  if (!trimmed) {
+    return { valid: false, registrationId: "", raw: rawPayload }
+  }
+
+  const mmcMatch = trimmed.match(/(?:MMC|KYD|REG)[-_:\s/]*([A-Z0-9-]{4,24})/i)
+  const registrationId = (mmcMatch?.[1] ?? trimmed).toUpperCase()
+  const looksOfficial =
+    /mmc|kyd|maharashtra\s*medical\s*council|nmc|practitioner/i.test(trimmed) || Boolean(mmcMatch)
+
+  return {
+    valid: looksOfficial,
+    registrationId,
+    council: /kyd/i.test(trimmed) ? "KYD" : "MMC",
+    raw: trimmed,
+  }
+}
+
+export function getPilotRegistrationId(input?: string | null): string {
+  const cleaned = (input ?? "").trim().toUpperCase()
+  if (cleaned) return cleaned
+  const suffix = String(crypto.getRandomValues(new Uint16Array(1))[0] % 10000).padStart(4, "0")
+  return `MMC-PILOT-${suffix}`
 }
