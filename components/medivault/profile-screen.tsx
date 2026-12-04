@@ -10,6 +10,8 @@ import {
   ShieldCheck,
   Fingerprint,
   Check,
+  QrCode,
+  Phone,
   User as UserIcon,
   Calendar,
   Droplet,
@@ -19,7 +21,14 @@ import {
 } from "lucide-react"
 import { ScreenHeader } from "./shared"
 import { LegalFooter } from "./legal"
-import { computeAge, isChildProfile, type StoreApi, type UserProfile } from "@/lib/store"
+import {
+  computeAge,
+  isChildProfile,
+  uid,
+  type EmergencyContact,
+  type StoreApi,
+  type UserProfile,
+} from "@/lib/store"
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
 const GENDERS = ["Male", "Female", "Other"]
@@ -32,9 +41,13 @@ type Draft = {
   allergies: string
   conditions: string
   medications: string
+  emergencyName: string
+  emergencyRelation: string
+  emergencyPhone: string
 }
 
 function toDraft(user: UserProfile): Draft {
+  const primaryContact = user.contacts?.[0]
   return {
     name: user.name,
     dob: user.dob,
@@ -43,6 +56,9 @@ function toDraft(user: UserProfile): Draft {
     allergies: user.allergies.join(", "),
     conditions: user.conditions.join(", "),
     medications: user.medications.join(", "),
+    emergencyName: primaryContact?.name ?? "",
+    emergencyRelation: primaryContact?.relation ?? "",
+    emergencyPhone: primaryContact?.phone ?? "",
   }
 }
 
@@ -51,6 +67,15 @@ function splitList(value: string): string[] {
     .split(",")
     .map((v) => v.trim())
     .filter(Boolean)
+}
+
+function buildContacts(user: UserProfile, draft: Draft): EmergencyContact[] {
+  const name = draft.emergencyName.trim()
+  const relation = draft.emergencyRelation.trim()
+  const phone = draft.emergencyPhone.trim()
+  if (!name && !relation && !phone) return []
+  const existingId = user.contacts?.[0]?.id || uid()
+  return [{ id: existingId, name, relation, phone }]
 }
 
 export function ProfileScreen({
@@ -72,6 +97,8 @@ export function ProfileScreen({
   const [draft, setDraft] = useState<Draft>(() => toDraft(user))
   const [savedFlash, setSavedFlash] = useState(false)
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
+  const [qrSlugUrl, setQrSlugUrl] = useState<string | null>(null)
+  const [qrBusy, setQrBusy] = useState(false)
   const [passkeyBusy, setPasskeyBusy] = useState(false)
   const [passkeyMessage, setPasskeyMessage] = useState<string | null>(null)
 
@@ -101,7 +128,7 @@ export function ProfileScreen({
     setEditing(false)
   }
 
-  async function save() {
+  async function saveProfileOnly() {
     await store.updateProfile({
       name: draft.name.trim(),
       dob: draft.dob,
@@ -110,24 +137,40 @@ export function ProfileScreen({
       allergies: splitList(draft.allergies),
       conditions: splitList(draft.conditions),
       medications: splitList(draft.medications),
+      contacts: buildContacts(user, draft),
     })
+  }
 
-    const origin = typeof window !== "undefined" ? window.location.origin : ""
-    const profileKey = encodeURIComponent(
-      draft.name.trim().toLowerCase().replace(/\s+/g, "-") || user.email || "profile"
-    )
-    const qrTargetUrl = `${origin}/c/${profileKey}`
-
-    try {
-      const dataUrl = await QRCode.toDataURL(qrTargetUrl, { width: 180, margin: 1 })
-      setQrDataUrl(dataUrl)
-    } catch {
-      setQrDataUrl(null)
-    }
-
+  async function save() {
+    await saveProfileOnly()
     setEditing(false)
     setSavedFlash(true)
     window.setTimeout(() => setSavedFlash(false), 2000)
+  }
+
+  async function generateSnapshotQr() {
+    setQrBusy(true)
+    try {
+      await saveProfileOnly()
+      const origin = typeof window !== "undefined" ? window.location.origin : ""
+      const baseSlug = (user.cardId || draft.name.trim() || user.email || "profile")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+      const snapshotSlug = `snapshot-${baseSlug || "emergency"}`
+      const publicUrl = `${origin}/emergency/snapshot/${encodeURIComponent(snapshotSlug)}`
+      const dataUrl = await QRCode.toDataURL(publicUrl, { width: 180, margin: 1 })
+      setQrSlugUrl(publicUrl)
+      setQrDataUrl(dataUrl)
+      setEditing(false)
+      setSavedFlash(true)
+      window.setTimeout(() => setSavedFlash(false), 2000)
+    } catch {
+      setQrDataUrl(null)
+      setQrSlugUrl(null)
+    } finally {
+      setQrBusy(false)
+    }
   }
 
   // Adults edit against the live draft; everyone else views persisted values.
@@ -138,6 +181,8 @@ export function ProfileScreen({
         ? "border-border bg-secondary text-foreground/80 cursor-not-allowed"
         : "border-border bg-input text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
     }`
+
+  const savedContact = user.contacts?.[0]
 
   return (
     <div className="flex h-full flex-col bg-secondary">
@@ -223,10 +268,13 @@ export function ProfileScreen({
 
         {qrDataUrl && (
           <section className="rounded-2xl bg-card p-4 shadow-sm">
-            <h2 className="mb-2 text-sm font-bold text-foreground">Emergency QR Code</h2>
+            <h2 className="mb-2 text-sm font-bold text-foreground">Public Emergency Snapshot QR</h2>
             <div className="flex flex-col items-center gap-2 rounded-xl bg-white p-3">
-              <img src={qrDataUrl} alt="Generated Emergency QR Code" className="h-44 w-44" />
+              <img src={qrDataUrl} alt="Generated Emergency Snapshot QR Code" className="h-44 w-44" />
             </div>
+            {qrSlugUrl && (
+              <p className="mt-2 break-all text-xs text-muted-foreground">{qrSlugUrl}</p>
+            )}
           </section>
         )}
 
@@ -300,6 +348,43 @@ export function ProfileScreen({
                 />
               )}
             </ProfileField>
+
+            {/* Emergency Contact inside Personal Information */}
+            <ProfileField icon={<UserIcon className="h-4 w-4" />} locked={!active}>
+              <input
+                className={fieldClass(!active)}
+                placeholder="Emergency contact name"
+                value={active ? draft.emergencyName : savedContact?.name || "Emergency contact not set"}
+                readOnly={!active}
+                aria-readonly={!active}
+                onChange={(e) => setDraft((d) => ({ ...d, emergencyName: e.target.value }))}
+              />
+            </ProfileField>
+            <ProfileField icon={<UserIcon className="h-4 w-4" />} locked={!active}>
+              <input
+                className={fieldClass(!active)}
+                placeholder="Emergency contact relation (e.g. Parent, Spouse)"
+                value={
+                  active
+                    ? draft.emergencyRelation
+                    : savedContact?.relation || "Relation not set"
+                }
+                readOnly={!active}
+                aria-readonly={!active}
+                onChange={(e) => setDraft((d) => ({ ...d, emergencyRelation: e.target.value }))}
+              />
+            </ProfileField>
+            <ProfileField icon={<Phone className="h-4 w-4" />} locked={!active}>
+              <input
+                type={active ? "tel" : "text"}
+                className={fieldClass(!active)}
+                placeholder="Emergency contact phone number"
+                value={active ? draft.emergencyPhone : savedContact?.phone || "Phone not set"}
+                readOnly={!active}
+                aria-readonly={!active}
+                onChange={(e) => setDraft((d) => ({ ...d, emergencyPhone: e.target.value }))}
+              />
+            </ProfileField>
           </div>
         </section>
 
@@ -351,16 +436,27 @@ export function ProfileScreen({
 
         <button type="button" onClick={onPrivacy} className="flex w-full items-center justify-between rounded-2xl bg-card p-4 text-left shadow-sm transition hover:bg-primary/5"><span><span className="block text-sm font-bold text-foreground">Privacy &amp; Policy</span><span className="mt-1 block text-xs text-muted-foreground">Manage consent, sharing, and data export</span></span><ShieldCheck className="size-5 text-primary" /></button>
 
-        {/* Save action for adults in edit mode */}
+        {/* Save Changes + Generate QR right beside it for adults in edit mode */}
         {active && (
-          <button
-            type="button"
-            onClick={save}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition hover:brightness-110"
-          >
-            <Save className="h-5 w-5" />
-            Save Changes
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={save}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition hover:brightness-110"
+            >
+              <Save className="h-5 w-5" />
+              Save Changes
+            </button>
+            <button
+              type="button"
+              disabled={qrBusy}
+              onClick={() => void generateSnapshotQr()}
+              className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-primary bg-card px-4 py-3 text-sm font-bold text-primary transition hover:bg-primary/10 disabled:opacity-50"
+            >
+              <QrCode className="h-5 w-5" />
+              {qrBusy ? "Generating…" : "Generate QR"}
+            </button>
+          </div>
         )}
 
         {/* Terminate session -> back to Splash (Screen 0) */}
