@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
 
+export const dynamic = "force-dynamic";
+
 type Props = {
   params: Promise<{ vault_id: string }>;
 };
@@ -39,6 +41,23 @@ function formatStringList(value: unknown, fallback: string): string {
   return fallback;
 }
 
+function extractRpcRecord(rpcData: unknown): Record<string, unknown> | null {
+  if (!rpcData) return null;
+  if (Array.isArray(rpcData)) {
+    const first = rpcData[0];
+    return first && typeof first === "object" ? (first as Record<string, unknown>) : null;
+  }
+  if (typeof rpcData === "object") {
+    const obj = rpcData as Record<string, unknown>;
+    if (obj.found === false) return null;
+    if (obj.profile && typeof obj.profile === "object") {
+      return obj.profile as Record<string, unknown>;
+    }
+    return obj;
+  }
+  return null;
+}
+
 export default async function EmergencyVaultPage({ params }: Props) {
   const { vault_id } = await params;
   const normalizedId = normalizeCardId(vault_id);
@@ -48,10 +67,29 @@ export default async function EmergencyVaultPage({ params }: Props) {
     p_card_id: normalizedId,
   });
 
-  const record =
-    rpcData && typeof rpcData === "object"
-      ? (rpcData as Record<string, unknown>)
-      : null;
+  let record = extractRpcRecord(rpcData);
+
+  if (!record && normalizedId) {
+    const { data: profileRow } = await supabase
+      .from("profiles")
+      .select("name, dob, blood_group, gender, card_id, allergies, conditions, medications, contacts")
+      .ilike("card_id", normalizedId)
+      .maybeSingle();
+
+    if (profileRow) {
+      record = { ...(profileRow as Record<string, unknown>), source: "profile" };
+    } else {
+      const { data: dependentRow } = await supabase
+        .from("dependents")
+        .select("name, dob, blood_group, card_id, allergies, conditions, medications, contacts")
+        .ilike("card_id", normalizedId)
+        .maybeSingle();
+
+      if (dependentRow) {
+        record = { ...(dependentRow as Record<string, unknown>), source: "dependent" };
+      }
+    }
+  }
 
   if (!record) {
     return (
