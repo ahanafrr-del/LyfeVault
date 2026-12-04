@@ -126,6 +126,65 @@ type DependentRow = {
   medi_tag_id: string | null
 }
 
+export const SPECIALIZATIONS = [
+  "General Medicine",
+  "Pediatrics",
+  "Cardiology",
+  "Dermatology",
+  "Orthopedics",
+  "Neurology",
+  "Gynecology",
+  "ENT",
+  "Ophthalmology",
+  "Emergency Medicine",
+] as const
+
+const PILOT_CLINIC_IDS: Record<string, string> = {
+  "Der-med Clinic": "MMC-DERM-01",
+  "Apollo Hospitals": "MMC-APL-02",
+  "Seawoods Hospital": "MMC-SWD-03",
+  "Terna Speciality Hospital": "MMC-TRN-04",
+  "D Y Patil Hospital": "MMC-DYP-05",
+  "Fortis Hiranandani Hospital": "MMC-FTH-06",
+  "MGM Hospital": "MMC-MGM-07",
+}
+
+export function getPilotRegistrationId(clinic: string): string {
+  return PILOT_CLINIC_IDS[clinic] ?? ""
+}
+
+export function recognizeOfficialMmcKydQr(rawValue: string): {
+  official: boolean
+  registrationNumber?: string
+} {
+  const trimmed = rawValue.trim()
+  if (!trimmed) return { official: false }
+
+  try {
+    const url = new URL(trimmed)
+    const host = url.hostname.toLowerCase()
+    const isOfficialHost =
+      host === "kyd.co.in" ||
+      host.endsWith(".kyd.co.in") ||
+      host === "maharashtramedicalcouncil.org.in" ||
+      host.endsWith(".maharashtramedicalcouncil.org.in")
+
+    if (!isOfficialHost) return { official: false }
+
+    const regParam =
+      url.searchParams.get("reg") ||
+      url.searchParams.get("reg_no") ||
+      url.searchParams.get("registration") ||
+      url.searchParams.get("mmc") ||
+      url.pathname.split("/").filter(Boolean).pop()
+
+    if (!regParam) return { official: false }
+    return { official: true, registrationNumber: decodeURIComponent(regParam).trim() }
+  } catch {
+    return { official: false }
+  }
+}
+
 export function computeAge(dob: string): number | null {
   const trimmed = dob.trim()
   if (!trimmed) return null
@@ -140,7 +199,42 @@ export function computeAge(dob: string): number | null {
   return age
 }
 
-function uid(): string {
+export function isChildProfile(dob?: string | null): boolean {
+  if (!dob) return false
+  const age = computeAge(dob)
+  return age !== null && age < 18
+}
+
+export function generateParentalCode(length = 8): string {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+  const lower = "abcdefghjkmnpqrstuvwxyz"
+  const digits = "23456789"
+  const special = "@#$%!"
+  const all = upper + lower + digits + special
+  const targetLen = Math.min(12, Math.max(5, length))
+
+  const pick = (pool: string) => {
+    const bytes = new Uint32Array(1)
+    crypto.getRandomValues(bytes)
+    return pool[bytes[0] % pool.length]
+  }
+
+  const chars = [pick(upper), pick(digits), pick(special), pick(lower)]
+  while (chars.length < targetLen) {
+    chars.push(pick(all))
+  }
+
+  for (let i = chars.length - 1; i > 0; i--) {
+    const bytes = new Uint32Array(1)
+    crypto.getRandomValues(bytes)
+    const j = bytes[0] % (i + 1)
+    ;[chars[i], chars[j]] = [chars[j], chars[i]]
+  }
+
+  return chars.join("")
+}
+
+export function uid(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID()
   }
@@ -283,6 +377,7 @@ async function fetchFullProfileByEmail(
   if (!profileData) return null
 
   const row = profileData as ProfileRow
+  const ownerKey = normalizeEmail(row.email || key)
 
   const [{ data: reportsData, error: reportsError }, { data: dependentsData, error: dependentsError }] = await Promise.all([
     supabase
@@ -290,14 +385,14 @@ async function fetchFullProfileByEmail(
       .select(
         "id,owner_email,doctor_name,specialization,clinic,date,time,license_number,file_name,notes,created_at,file_path,uploaded_by_role,doctor_mmc_id,dependent_id",
       )
-      .eq("owner_email", key)
+      .eq("owner_email", ownerKey)
       .order("created_at", { ascending: false }),
     supabase
       .from("dependents")
       .select(
         "id,owner_email,name,dob,relationship,blood_group,allergies,conditions,medications,contacts,assigned_email,card_id,medi_tag_id",
       )
-      .eq("owner_email", key),
+      .eq("owner_email", ownerKey),
   ])
 
   if (reportsError) throw new Error(reportsError.message)
