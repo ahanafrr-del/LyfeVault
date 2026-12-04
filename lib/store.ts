@@ -255,7 +255,9 @@ export function buildEmergencySnapshotUrl(cardId: string, origin?: string): stri
       ? window.location.origin
       : process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "")
   const cleanOrigin = baseOrigin.replace(/\/+$/, "")
-  return cleanOrigin ? `${cleanOrigin}/emergency/${normalized}` : `/emergency/${normalized}`
+  return cleanOrigin
+    ? `${cleanOrigin}/emergency/snapshot/${normalized}`
+    : `/emergency/snapshot/${normalized}`
 }
 
 export function uid(): string {
