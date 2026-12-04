@@ -28,6 +28,19 @@ async function resolveOrigin(): Promise<string> {
   return "https://lyfevault-bay.vercel.app";
 }
 
+function normalizeDisplayCardId(raw: string | null | undefined): string {
+  const trimmed = (raw || "").trim().toUpperCase();
+  if (!trimmed) return "";
+  if (/^(1[0-9]{3}|2000)$/.test(trimmed)) {
+    return `LV-${trimmed}`;
+  }
+  const compact = trimmed.replace(/[^A-Z0-9]/g, "");
+  if (compact.startsWith("LV") && compact.length > 2) {
+    return `LV-${compact.slice(2)}`;
+  }
+  return trimmed;
+}
+
 export default async function AdminPage({
   searchParams,
 }: {
@@ -88,14 +101,14 @@ export default async function AdminPage({
       name: p.name || "Unnamed Member",
       subLabel: p.email || "No email",
       roleBadge: "Primary",
-      cardId: (p.card_id || "").trim().toUpperCase(),
+      cardId: normalizeDisplayCardId(p.card_id),
     })),
     ...(dependents ?? []).map((d, index) => ({
       key: d.id || d.assigned_email || `dependent-${index}`,
       name: d.name || "Unnamed Dependent",
       subLabel: d.assigned_email || d.relationship || "Dependent",
       roleBadge: d.relationship || "Dependent",
-      cardId: (d.card_id || "").trim().toUpperCase(),
+      cardId: normalizeDisplayCardId(d.card_id),
     })),
   ];
 
