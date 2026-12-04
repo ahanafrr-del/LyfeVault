@@ -78,6 +78,15 @@ function buildContacts(user: UserProfile, draft: Draft): EmergencyContact[] {
   return [{ id: existingId, name, relation, phone }]
 }
 
+function getStaticSnapshotSlug(user: UserProfile): string {
+  const seed = (user.cardId || user.email || "profile")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-\$/g, "")
+  return `snap-${seed || "user"}`
+}
+
 export function ProfileScreen({
   store,
   user,
@@ -153,15 +162,17 @@ export function ProfileScreen({
     try {
       await saveProfileOnly()
       const origin = typeof window !== "undefined" ? window.location.origin : ""
-      const baseSlug = (user.cardId || draft.name.trim() || user.email || "profile")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "")
-      const snapshotSlug = `snapshot-${baseSlug || "emergency"}`
-      const publicUrl = `${origin}/emergency/snapshot/${encodeURIComponent(snapshotSlug)}`
-      const dataUrl = await QRCode.toDataURL(publicUrl, { width: 180, margin: 1 })
-      setQrSlugUrl(publicUrl)
-      setQrDataUrl(dataUrl)
+      const slug = getStaticSnapshotSlug(user)
+      const lookupParam = encodeURIComponent(user.cardId || user.email)
+      const staticUrl = `${origin}/emergency/snapshot/${slug}?id=${lookupParam}`
+
+      // Keep the QR image and URL constant for this profile even as medical details change
+      if (staticUrl !== qrSlugUrl || !qrDataUrl) {
+        const dataUrl = await QRCode.toDataURL(staticUrl, { width: 180, margin: 1 })
+        setQrSlugUrl(staticUrl)
+        setQrDataUrl(dataUrl)
+      }
+
       setEditing(false)
       setSavedFlash(true)
       window.setTimeout(() => setSavedFlash(false), 2000)
@@ -360,143 +371,4 @@ export function ProfileScreen({
                 onChange={(e) => setDraft((d) => ({ ...d, emergencyName: e.target.value }))}
               />
             </ProfileField>
-            <ProfileField icon={<UserIcon className="h-4 w-4" />} locked={!active}>
-              <input
-                className={fieldClass(!active)}
-                placeholder="Emergency contact relation (e.g. Parent, Spouse)"
-                value={
-                  active
-                    ? draft.emergencyRelation
-                    : savedContact?.relation || "Relation not set"
-                }
-                readOnly={!active}
-                aria-readonly={!active}
-                onChange={(e) => setDraft((d) => ({ ...d, emergencyRelation: e.target.value }))}
-              />
-            </ProfileField>
-            <ProfileField icon={<Phone className="h-4 w-4" />} locked={!active}>
-              <input
-                type={active ? "tel" : "text"}
-                className={fieldClass(!active)}
-                placeholder="Emergency contact phone number"
-                value={active ? draft.emergencyPhone : savedContact?.phone || "Phone not set"}
-                readOnly={!active}
-                aria-readonly={!active}
-                onChange={(e) => setDraft((d) => ({ ...d, emergencyPhone: e.target.value }))}
-              />
-            </ProfileField>
-          </div>
-        </section>
-
-        {/* Medical information */}
-        <section className="rounded-2xl bg-card p-4 shadow-sm">
-          <h2 className="mb-3 text-sm font-bold text-foreground">Medical Information</h2>
-          <div className="flex flex-col gap-3">
-            <ProfileField icon={<AlertTriangle className="h-4 w-4" />} locked={!active}>
-              <input
-                className={fieldClass(!active)}
-                placeholder="Allergies (comma separated)"
-                value={active ? draft.allergies : user.allergies.join(", ") || "None recorded"}
-                readOnly={!active}
-                aria-readonly={!active}
-                onChange={(e) => setDraft((d) => ({ ...d, allergies: e.target.value }))}
-              />
-            </ProfileField>
-            <ProfileField icon={<HeartPulse className="h-4 w-4" />} locked={!active}>
-              <input
-                className={fieldClass(!active)}
-                placeholder="Conditions (comma separated)"
-                value={active ? draft.conditions : user.conditions.join(", ") || "None recorded"}
-                readOnly={!active}
-                aria-readonly={!active}
-                onChange={(e) => setDraft((d) => ({ ...d, conditions: e.target.value }))}
-              />
-            </ProfileField>
-            <ProfileField icon={<Pill className="h-4 w-4" />} locked={!active}>
-              <input
-                className={fieldClass(!active)}
-                placeholder="Medications (comma separated)"
-                value={active ? draft.medications : user.medications.join(", ") || "None recorded"}
-                readOnly={!active}
-                aria-readonly={!active}
-                onChange={(e) => setDraft((d) => ({ ...d, medications: e.target.value }))}
-              />
-            </ProfileField>
-          </div>
-        </section>
-
-        {!readOnly && (
-          <section className="rounded-2xl bg-card p-4 shadow-sm">
-            <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Fingerprint className="size-5" /></span>
-              <div className="min-w-0 flex-1"><h2 className="text-sm font-bold text-foreground">Passkey sign-in</h2><p className="mt-1 text-xs text-muted-foreground">Add Face ID, Touch ID, or your device screen-lock passkey. Your biometric stays on your device.</p>{passkeyMessage && <p role="status" className="mt-2 text-xs text-primary">{passkeyMessage}</p>}<button type="button" disabled={passkeyBusy} onClick={() => void addPasskey()} className="mt-3 rounded-lg border border-primary/30 px-3 py-2 text-xs font-semibold text-primary disabled:opacity-50">{passkeyBusy ? "Setting up…" : "Add a passkey"}</button></div>
-            </div>
-          </section>
-        )}
-
-        <button type="button" onClick={onPrivacy} className="flex w-full items-center justify-between rounded-2xl bg-card p-4 text-left shadow-sm transition hover:bg-primary/5"><span><span className="block text-sm font-bold text-foreground">Privacy &amp; Policy</span><span className="mt-1 block text-xs text-muted-foreground">Manage consent, sharing, and data export</span></span><ShieldCheck className="size-5 text-primary" /></button>
-
-        {/* Save Changes + Generate QR right beside it for adults in edit mode */}
-        {active && (
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={save}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition hover:brightness-110"
-            >
-              <Save className="h-5 w-5" />
-              Save Changes
-            </button>
-            <button
-              type="button"
-              disabled={qrBusy}
-              onClick={() => void generateSnapshotQr()}
-              className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-primary bg-card px-4 py-3 text-sm font-bold text-primary transition hover:bg-primary/10 disabled:opacity-50"
-            >
-              <QrCode className="h-5 w-5" />
-              {qrBusy ? "Generating…" : "Generate QR"}
-            </button>
-          </div>
-        )}
-
-        {/* Terminate session -> back to Splash (Screen 0) */}
-        <button
-          type="button"
-          onClick={onLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-destructive py-3 text-sm font-bold text-white shadow-lg shadow-destructive/25 transition hover:brightness-105"
-        >
-          <LogOut className="h-5 w-5" />
-          Terminate Active Session
-        </button>
-
-        {/* App-wide copyright + legal links footer */}
-        <LegalFooter />
-      </div>
-    </div>
-  )
-}
-
-function ProfileField({
-  icon,
-  locked,
-  children,
-}: {
-  icon: React.ReactNode
-  locked: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <div className="relative">
-      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">
-        {icon}
-      </span>
-      {children}
-      {locked && (
-        <Lock
-          className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/70"
-          aria-hidden="true"
-        />
-      )}
-    </div>
-  )
-}
+            <ProfileField icon={<UserIcon className="h-4 w-4" />} locked={!
