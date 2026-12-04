@@ -14,29 +14,128 @@ type EmergencySnapshotData = {
   contacts?: { id?: string; name?: string; relation?: string; phone?: string }[]
 }
 
+function getSupabaseServer() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  return createClient(url, key, { auth: { persistSession: false } })
+}
+
+function normalizeCardId(raw: string): string {
+  const decoded = decodeURIComponent(raw).trim()
+  const compact = decoded.toUpperCase().replace(/[^A-Z0-9]/g, "")
+  if (compact.startsWith("LV") && compact.length > 2) {
+    return `LV-${compact.slice(2)}`
+  }
+  return decoded.toUpperCase()
+}
+
+function formatStringList(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item).trim()).filter(Boolean)
+  }
+  if (typeof value === "string" && value.trim()) {
+    return value
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean)
+  }
+  return []
+}
+
+function extractRpcRecord(rpcData: unknown): Record<string, unknown> | null {
+  if (!rpcData) return null
+  if (Array.isArray(rpcData)) {
+    const first = rpcData[0]
+    return first && typeof first === "object" ? (first as Record<string, unknown>) : null
+  }
+  if (typeof rpcData === "object") {
+    const obj = rpcData as Record<string, unknown>
+    if (obj.found === false) return null
+    if (obj.profile && typeof obj.profile === "object") {
+      return obj.profile as Record<string, unknown>
+    }
+    return obj
+  }
+  return null
+}
+
+function normalizeSnapshotRecord(
+  raw: Record<string, unknown>,
+  fallbackCardId: string,
+): EmergencySnapshotData {
+  const contacts = Array.isArray(raw.contacts)
+    ? raw.contacts.map((c, idx) => {
+        const contact = (c && typeof c === "object" ? c : {}) as Record<string, unknown>
+        return {
+          id: String(contact.id ?? idx),
+          name: contact.name ? String(contact.name) : undefined,
+          relation: contact.relation ? String(contact.relation) : undefined,
+          phone: contact.phone ? String(contact.phone) : undefined,
+        }
+      })
+    : []
+
+  return {
+    name: raw.name ? String(raw.name) : undefined,
+    dob: raw.dob ? String(raw.dob) : undefined,
+    blood_group: raw.blood_group ? String(raw.blood_group) : undefined,
+    gender: raw.gender ? String(raw.gender) : undefined,
+    card_id: raw.card_id ? String(raw.card_id) : fallbackCardId,
+    allergies: formatStringList(raw.allergies),
+    conditions: formatStringList(raw.conditions),
+    medications: formatStringList(raw.medications),
+    contacts,
+  }
+}
+
 export default async function EmergencySnapshotPage({
   params,
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ id?: string }>
+  searchParams: Promise<{ id?: string; card?: string }>
 }) {
   const { slug } = await params
-  const { id } = await searchParams
+  const { id, card } = await searchParams
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
+  const rawIdentifier = (id || card || slug || "").trim()
+  const normalizedCardId = normalizeCardId(rawIdentifier)
+  const supabase = getSupabaseServer()
 
   let profile: EmergencySnapshotData | null = null
 
-  if (id) {
-    const { data } = await supabase.rpc("emergency_lookup_card", {
-      p_card_id: id.trim().toLowerCase(),
+  if (normalizedCardId) {
+    const { data: rpcData } = await supabase.rpc("emergency_lookup_card", {
+      p_card_id: normalizedCardId,
     })
-    if (data && typeof data === "object") {
-      profile = data as EmergencySnapshotData
+    let record = extractRpcRecord(rpcData)
+
+    if (!record) {
+      const { data: profileRow } = await supabase
+        .from("profiles")
+        .select("name, dob, blood_group, gender, card_id, allergies, conditions, medications, contacts")
+        .ilike("card_id", normalizedCardId)
+        .maybeSingle()
+
+      if (profileRow) {
+        record = profileRow as Record<string, unknown>
+      } else {
+        const { data: dependentRow } = await supabase
+          .from("dependents")
+          .select("name, dob, blood_group, card_id, allergies, conditions, medications, contacts")
+          .ilike("card_id", normalizedCardId)
+          .maybeSingle()
+
+        if (dependentRow) {
+          record = dependentRow as Record<string, unknown>
+        }
+      }
+    }
+
+    if (record) {
+      profile = normalizeSnapshotRecord(record, normalizedCardId)
     }
   }
 
@@ -46,10 +145,12 @@ export default async function EmergencySnapshotPage({
         <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <span className="inline-block rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-700">
-              EMERGENCY SNAPSHOT
+              EMERGENCY SNAPSHOT · READ-ONLY
             </span>
             <h1 className="mt-1 text-xl font-bold">{profile?.name || "Medical Profile"}</h1>
-            <p className="text-xs text-slate-500">Snapshot: {slug}</p>
+            <p className="text-xs text-slate-500">
+              Card ID: <span className="font-mono font-semibold">{profile?.card_id || normalizedCardId || slug}</span>
+            </p>
           </div>
           {profile?.blood_group && (
             <div className="rounded-xl bg-red-600 px-3 py-2 text-center text-white">
@@ -61,7 +162,8 @@ export default async function EmergencySnapshotPage({
 
         {!profile ? (
           <p className="text-sm text-slate-600">
-            No emergency medical record found for this snapshot link.
+            No emergency medical record found for{" "}
+            <span className="font-mono font-semibold">{normalizedCardId || slug}</span>.
           </p>
         ) : (
           <div className="space-y-4 text-sm">
