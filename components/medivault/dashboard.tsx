@@ -55,7 +55,7 @@ export function Dashboard({
 }) {
   const firstName = user.name.split(" ")[0] || "there"
   const age = computeAge(user.dob)
-  const readOnly = isChildProfile(user)
+  const readOnly = isChildProfile(user.dob)
   const initials = user.name
     ? user.name
         .split(" ")

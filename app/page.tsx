@@ -44,7 +44,7 @@ export default function Page() {
   const [emergencyTarget, setEmergencyTarget] = useState<UserProfile | null>(null)
 
   const user = store.currentUser
-  const minor = isChildProfile(user)
+  const minor = isChildProfile(user?.dob)
   const directSignIn = useSyncExternalStore(subscribeToLocation, getSignInIntent, getServerSignInIntent)
   const visibleStage = stage === "splash" && store.ready ? user ? "app" : directSignIn ? "auth" : stage : stage
 
