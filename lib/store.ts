@@ -234,6 +234,12 @@ export function generateParentalCode(length = 8): string {
   return chars.join("")
 }
 
+export function validateParentalCode(code: string): boolean {
+  if (typeof code !== "string") return false
+  if (code.length < 5 || code.length > 12) return false
+  return /[A-Z]/.test(code) && /\d/.test(code) && /[^A-Za-z0-9]/.test(code)
+}
+
 export function uid(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID()
