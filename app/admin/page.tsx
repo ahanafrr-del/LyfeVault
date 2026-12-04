@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
+import { buildEmergencySnapshotUrl } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -24,11 +26,6 @@ async function resolveOrigin(): Promise<string> {
     return `${proto}://${host}`;
   }
   return "https://lyfevault-bay.vercel.app";
-}
-
-function buildSnapshotLink(cardId: string, baseUrl: string): string {
-  const normalized = encodeURIComponent(cardId.trim().toUpperCase());
-  return `${baseUrl}/emergency/${normalized}`;
 }
 
 export default async function AdminPage({
@@ -72,12 +69,35 @@ export default async function AdminPage({
   }
 
   const supabase = getSupabaseServer();
-  const { data: profiles, error } = await supabase
-    .from("profiles")
-    .select("auth_user_id, name, email, card_id, main_profile_id")
-    .order("card_id", { ascending: true });
+  const [{ data: profiles, error }, { data: dependents }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("auth_user_id, name, email, card_id, main_profile_id")
+      .order("card_id", { ascending: true }),
+    supabase
+      .from("dependents")
+      .select("id, name, assigned_email, relationship, card_id")
+      .order("card_id", { ascending: true }),
+  ]);
 
   const baseUrl = await resolveOrigin();
+
+  const rows = [
+    ...(profiles ?? []).map((p, index) => ({
+      key: p.auth_user_id || p.email || `profile-${index}`,
+      name: p.name || "Unnamed Member",
+      subLabel: p.email || "No email",
+      roleBadge: "Primary",
+      cardId: (p.card_id || "").trim().toUpperCase(),
+    })),
+    ...(dependents ?? []).map((d, index) => ({
+      key: d.id || d.assigned_email || `dependent-${index}`,
+      name: d.name || "Unnamed Dependent",
+      subLabel: d.assigned_email || d.relationship || "Dependent",
+      roleBadge: d.relationship || "Dependent",
+      cardId: (d.card_id || "").trim().toUpperCase(),
+    })),
+  ];
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
@@ -86,7 +106,7 @@ export default async function AdminPage({
           Admin Control Dashboard
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Viewing all registered member profiles and their direct public
+          Viewing registered profiles and dependents with their direct public
           emergency snapshot links.
         </p>
       </div>
@@ -95,7 +115,7 @@ export default async function AdminPage({
         <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           Error loading profiles: {error.message}
         </div>
-      ) : !profiles || profiles.length === 0 ? (
+      ) : rows.length === 0 ? (
         <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-8 text-center text-slate-500">
           No registered profiles found in the database.
         </div>
@@ -106,29 +126,28 @@ export default async function AdminPage({
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
                 <tr>
                   <th className="px-6 py-4">Member Name</th>
-                  <th className="px-6 py-4">Account Email</th>
+                  <th className="px-6 py-4">Account / Type</th>
                   <th className="px-6 py-4">Card ID</th>
                   <th className="px-6 py-4">Public Snapshot Link</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
-                {profiles.map((profile, index) => {
-                  const rowKey =
-                    profile.auth_user_id || profile.email || `row-${index}`;
-                  const cardId = (profile.card_id || "").trim().toUpperCase();
-                  const identifier = cardId || "UNASSIGNED";
-                  const snapshotUrl = cardId
-                    ? buildSnapshotLink(cardId, baseUrl)
+                {rows.map((item) => {
+                  const identifier = item.cardId || "UNASSIGNED";
+                  const snapshotUrl = item.cardId
+                    ? buildEmergencySnapshotUrl(item.cardId, baseUrl)
                     : null;
-                  const displayName = profile.name || "Unnamed Member";
 
                   return (
-                    <tr key={rowKey} className="hover:bg-slate-50/50">
+                    <tr key={item.key} className="hover:bg-slate-50/50">
                       <td className="px-6 py-4 font-semibold text-slate-900">
-                        {displayName}
+                        {item.name}
                       </td>
                       <td className="px-6 py-4 font-mono text-xs text-slate-500">
-                        {profile.email || "No email"}
+                        {item.subLabel}{" "}
+                        <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 font-sans text-[11px] font-medium text-slate-600">
+                          {item.roleBadge}
+                        </span>
                       </td>
                       <td className="px-6 py-4">
                         <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 font-mono text-xs font-medium text-slate-800">
@@ -137,14 +156,14 @@ export default async function AdminPage({
                       </td>
                       <td className="px-6 py-4">
                         {snapshotUrl ? (
-                          <a
+                          <Link
                             href={snapshotUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="block max-w-xs break-all font-mono text-xs text-blue-600 hover:underline"
                           >
                             {snapshotUrl}
-                          </a>
+                          </Link>
                         ) : (
                           <span className="font-mono text-xs text-slate-400">
                             No Card ID assigned
