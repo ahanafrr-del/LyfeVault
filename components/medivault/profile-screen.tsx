@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import QRCode from "qrcode"
 import {
   Lock,
   LogOut,
@@ -70,6 +71,7 @@ export function ProfileScreen({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<Draft>(() => toDraft(user))
   const [savedFlash, setSavedFlash] = useState(false)
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
   const [passkeyBusy, setPasskeyBusy] = useState(false)
   const [passkeyMessage, setPasskeyMessage] = useState<string | null>(null)
 
@@ -109,6 +111,20 @@ export function ProfileScreen({
       conditions: splitList(draft.conditions),
       medications: splitList(draft.medications),
     })
+
+    const origin = typeof window !== "undefined" ? window.location.origin : ""
+    const profileKey = encodeURIComponent(
+      draft.name.trim().toLowerCase().replace(/\s+/g, "-") || user.email || "profile"
+    )
+    const qrTargetUrl = `${origin}/c/${profileKey}`
+
+    try {
+      const dataUrl = await QRCode.toDataURL(qrTargetUrl, { width: 180, margin: 1 })
+      setQrDataUrl(dataUrl)
+    } catch {
+      setQrDataUrl(null)
+    }
+
     setEditing(false)
     setSavedFlash(true)
     window.setTimeout(() => setSavedFlash(false), 2000)
@@ -203,6 +219,15 @@ export function ProfileScreen({
             <Check className="h-4 w-4" />
             Changes saved
           </div>
+        )}
+
+        {qrDataUrl && (
+          <section className="rounded-2xl bg-card p-4 shadow-sm">
+            <h2 className="mb-2 text-sm font-bold text-foreground">Emergency QR Code</h2>
+            <div className="flex flex-col items-center gap-2 rounded-xl bg-white p-3">
+              <img src={qrDataUrl} alt="Generated Emergency QR Code" className="h-44 w-44" />
+            </div>
+          </section>
         )}
 
         {/* Personal information */}
