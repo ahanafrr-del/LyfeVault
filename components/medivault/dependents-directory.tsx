@@ -1,9 +1,18 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import QRCode from "qrcode"
 import { AlertTriangle, Baby, Edit2, KeyRound, Lock, Mail, Tag, Trash2, User, UserPlus, Users } from "lucide-react"
 import { ScreenHeader, ModalShell, EmptyState } from "./shared"
-import { computeAge, validateParentalCode, type DependentProfile, type EmergencyContact, type StoreApi, type UserProfile } from "@/lib/store"
+import {
+  buildEmergencySnapshotUrl,
+  computeAge,
+  validateParentalCode,
+  type DependentProfile,
+  type EmergencyContact,
+  type StoreApi,
+  type UserProfile,
+} from "@/lib/store"
 import { supabase } from "@/lib/supabase"
 import { InsuranceSection } from "./insurance-section"
 import { Timeline } from "./timeline"
@@ -286,10 +295,146 @@ export function DependentsDirectory({ store, user, onBack }: { store: StoreApi; 
   )
 }
 
-function DependentCard({ dependent, onEdit, onView }: { dependent: DependentProfile; onEdit: () => void; onView: () => void }) {
+function EmergencyQrModal({
+  cardId,
+  name,
+  onClose,
+}: {
+  cardId: string
+  name: string
+  onClose: () => void
+}) {
+  const [svgMarkup, setSvgMarkup] = useState<string>("")
+  const snapshotUrl = buildEmergencySnapshotUrl(cardId)
+
+  useEffect(() => {
+    let active = true
+    QRCode.toString(snapshotUrl, { type: "svg", margin: 1, width: 192 })
+      .then((svg) => {
+        if (active) setSvgMarkup(svg)
+      })
+      .catch(() => {
+        if (active) setSvgMarkup("")
+      })
+    return () => {
+      active = false
+    }
+  }, [snapshotUrl])
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
+      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-xl">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-foreground">Emergency Snapshot QR</h3>
+            <p className="text-xs text-muted-foreground">
+              {name} · <span className="font-mono">{cardId}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg px-2 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted"
+          >
+            Close
+          </button>
+        </div>
+        <div className="mt-4 grid place-items-center rounded-xl border border-border bg-white p-4">
+          {svgMarkup ? (
+            <div dangerouslySetInnerHTML={{ __html: svgMarkup }} />
+          ) : (
+            <p className="text-xs text-slate-600">Generating QR code…</p>
+          )}
+        </div>
+        <a
+          href={snapshotUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 block truncate rounded-xl bg-secondary px-3 py-2 text-center font-mono text-xs text-primary underline"
+        >
+          {snapshotUrl}
+        </a>
+      </div>
+    </div>
+  )
+}
+
+function DependentCard({
+  dependent,
+  onEdit,
+  onView,
+}: {
+  dependent: DependentProfile
+  onEdit: () => void
+  onView: () => void
+}) {
+  const [showQr, setShowQr] = useState(false)
   const age = computeAge(dependent.dob)
-  const child = dependent.relationship.toLowerCase() === "child" || dependent.relationship.toLowerCase() === "ward"
-  return <div className="rounded-2xl bg-card p-4 shadow-sm"><div className="flex items-start gap-3"><div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">{child ? <Baby className="size-7" /> : <User className="size-7" />}</div><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><p className="truncate text-base font-bold text-foreground">{dependent.name}</p><span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">{dependent.relationship || "Dependent"}</span></div><p className="mt-0.5 truncate text-xs text-muted-foreground">{age !== null ? `${age} yrs · ` : ""}{dependent.assignedEmail}</p><div className="mt-2 flex items-center gap-1.5 rounded-lg bg-secondary px-2 py-1 text-xs font-semibold text-secondary-foreground"><Tag className="size-3.5 text-primary" /> Card ID: {dependent.cardId || dependent.mediTagId}</div></div></div><div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3"><span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3.5 text-primary" /> Guardian key protected</span><div className="flex gap-2"><button type="button" onClick={onView} className="rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground">View Dependent Profile</button><button type="button" onClick={onEdit} aria-label="Edit dependent link" className="grid size-8 place-items-center rounded-full bg-primary/10 text-primary"><Edit2 className="size-3.5" /></button></div></div></div>
+  const child =
+    dependent.relationship.toLowerCase() === "child" ||
+    dependent.relationship.toLowerCase() === "ward"
+  const cardId = (dependent.cardId || dependent.mediTagId || "").trim().toUpperCase()
+
+  return (
+    <>
+      <div className="rounded-2xl bg-card p-4 shadow-sm">
+        <div className="flex items-start gap-3">
+          <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+            {child ? <Baby className="size-7" /> : <User className="size-7" />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <p className="truncate text-base font-bold text-foreground">{dependent.name}</p>
+              <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
+                {dependent.relationship || "Dependent"}
+              </span>
+            </div>
+            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+              {age !== null ? `${age} yrs · ` : ""}
+              {dependent.assignedEmail}
+            </p>
+            <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-secondary px-2 py-1 text-xs font-semibold text-secondary-foreground">
+              <Tag className="size-3.5 text-primary" /> Card ID: {cardId || "Unassigned"}
+            </div>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Lock className="size-3.5 text-primary" /> Guardian key protected
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {cardId && (
+              <button
+                type="button"
+                onClick={() => setShowQr(true)}
+                className="rounded-full border border-border bg-secondary px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
+              >
+                Emergency QR
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onView}
+              className="rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground"
+            >
+              View Dependent Profile
+            </button>
+            <button
+              type="button"
+              onClick={onEdit}
+              aria-label="Edit dependent link"
+              className="grid size-8 place-items-center rounded-full bg-primary/10 text-primary"
+            >
+              <Edit2 className="size-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+      {showQr && cardId && (
+        <EmergencyQrModal cardId={cardId} name={dependent.name} onClose={() => setShowQr(false)} />
+      )}
+    </>
+  )
 }
 
 const INPUT = "w-full rounded-xl border border-border bg-input px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
