@@ -126,6 +126,27 @@ type DependentRow = {
   medi_tag_id: string | null
 }
 
+export function computeAge(dob: string): number | null {
+  const trimmed = dob.trim()
+  if (!trimmed) return null
+  const birth = new Date(`${trimmed}T00:00:00Z`)
+  if (Number.isNaN(birth.getTime())) return null
+  const now = new Date()
+  let age = now.getUTCFullYear() - birth.getUTCFullYear()
+  const monthDiff = now.getUTCMonth() - birth.getUTCMonth()
+  if (monthDiff < 0 || (monthDiff === 0 && now.getUTCDate() < birth.getUTCDate())) {
+    age--
+  }
+  return age
+}
+
+function uid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID()
+  }
+  return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase()
 }
@@ -404,7 +425,7 @@ type AuthData = {
   email: string
   password: string
   dob: string
-  cardId: string
+  cardId?: string
   parentalMasterKey?: string
   bloodGroup?: string
   gender?: string
@@ -491,25 +512,30 @@ export function useStore(): StoreApi {
     const password = data.password
     const dob = data.dob?.trim() ?? ""
     const age = computeAge(dob)
-    const customCardId = data.cardId?.trim() ?? ""
+    const customCardId = data.cardId?.trim().toUpperCase() ?? ""
+
     if (!email || !password) return { ok: false, error: "Email and password are required." }
     if (!dob || age === null || age < 0) return { ok: false, error: "Enter a valid date of birth." }
     if (password.length < 6) return { ok: false, error: "Choose a password with at least 6 characters." }
-    if (!/^LV-(1[0-9]{3}|2000)$/i.test(customCardId)) {
-      return { ok: false, error: "Choose a Card ID from LV-1000 through LV-2000." }
+
+    if (customCardId) {
+      if (!/^LV-(1[0-9]{3}|2000)$/.test(customCardId)) {
+        return { ok: false, error: "Choose a Card ID from LV-1000 through LV-2000." }
+      }
+      const { data: isCardIdAvailable, error: availabilityError } = await supabase.rpc("is_card_id_available", {
+        check_card_id: customCardId,
+      })
+      if (availabilityError || typeof isCardIdAvailable !== "boolean") {
+        return { ok: false, error: availabilityError?.message || "Card ID availability could not be verified. Try again." }
+      }
+      if (!isCardIdAvailable) return { ok: false, error: "That Card ID is already claimed. Choose another one." }
     }
-    const { data: isCardIdAvailable, error: availabilityError } = await supabase.rpc("is_card_id_available", {
-      check_card_id: customCardId.toUpperCase(),
-    })
-    if (availabilityError || typeof isCardIdAvailable !== "boolean") {
-      return { ok: false, error: availabilityError?.message || "Card ID availability could not be verified. Try again." }
-    }
-    if (!isCardIdAvailable) return { ok: false, error: "That Card ID is already claimed. Choose another one." }
 
     const trialStartedAt = new Date()
     const trialEndsAt = new Date(trialStartedAt)
     trialEndsAt.setUTCMonth(trialEndsAt.getUTCMonth() + 6)
     if (trialEndsAt.getUTCDate() !== trialStartedAt.getUTCDate()) trialEndsAt.setUTCDate(0)
+
     const profile = normalizeUser({
       ...data,
       email,
@@ -524,24 +550,28 @@ export function useStore(): StoreApi {
     })
 
     try {
+      const metadata: Record<string, unknown> = {
+        name: profile.name,
+        dob: profile.dob,
+        blood_group: profile.bloodGroup,
+        gender: profile.gender,
+        main_profile_id: `LV-PROF-${String(crypto.getRandomValues(new Uint16Array(1))[0] % 10000).padStart(4, "0")}`,
+        trial_ends_at: trialEndsAt.toISOString(),
+        subscription_status: "trialing",
+        health_data_consent: true,
+        consent_version: "2026-11-25",
+      }
+      if (customCardId) {
+        metadata.custom_card_id = customCardId
+      }
+
       const { data: authData, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo:
             process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`,
-          data: {
-            name: profile.name,
-            dob: profile.dob,
-            blood_group: profile.bloodGroup,
-            gender: profile.gender,
-            custom_card_id: customCardId.toUpperCase(),
-            main_profile_id: `LV-PROF-${String(crypto.getRandomValues(new Uint16Array(1))[0] % 10000).padStart(4, "0")}`,
-            trial_ends_at: trialEndsAt.toISOString(),
-            subscription_status: "trialing",
-            health_data_consent: true,
-            consent_version: "2026-11-25",
-          },
+          data: metadata,
         },
       })
 
@@ -748,30 +778,30 @@ export function useStore(): StoreApi {
       return
     }
 
-    const loaded = await fetchFullProfileByEmail(email)
+    const loaded = await fetchFullProfileByEmail(email, user?.id)
     if (!loaded) throw new Error("Your profile could not be found.")
     const updated = normalizeUser(update(loaded.profile))
 
-    const { error: profileUpdateError } = await supabase
-      .from("profiles")
-      .update({
-        name: updated.name,
-        dob: updated.dob,
-        blood_group: updated.bloodGroup,
-        gender: updated.gender,
-        allergies: updated.allergies,
-        conditions: updated.conditions,
-        medications: updated.medications,
-        contacts: updated.contacts,
-        updated_at: Date.now(),
-      })
-      .eq("email", email)
+    const profileQuery = supabase.from("profiles").update({
+      name: updated.name,
+      dob: updated.dob,
+      blood_group: updated.bloodGroup,
+      gender: updated.gender,
+      allergies: updated.allergies,
+      conditions: updated.conditions,
+      medications: updated.medications,
+      contacts: updated.contacts,
+      updated_at: Date.now(),
+    })
+    const { error: profileUpdateError } = user?.id
+      ? await profileQuery.eq("auth_user_id", user.id)
+      : await profileQuery.eq("email", email)
 
     if (profileUpdateError) throw new Error(profileUpdateError.message)
 
     await syncDependentsToSupabase(email, updated.dependents)
 
-    const refreshed = await fetchFullProfileByEmail(email)
+    const refreshed = await fetchFullProfileByEmail(email, user?.id)
     setCurrentUser(refreshed ? refreshed.profile : updated)
   }, [])
 
@@ -844,7 +874,7 @@ export function useStore(): StoreApi {
 
     if (error) throw new Error(error.message)
 
-    const refreshed = await fetchFullProfileByEmail(email)
+    const refreshed = await fetchFullProfileByEmail(email, user?.id)
     if (refreshed) setCurrentUser(refreshed.profile)
   }, [])
 
@@ -866,7 +896,7 @@ export function useStore(): StoreApi {
     } = await supabase.auth.getUser()
     const email = normalizeEmail(user?.email ?? "")
     if (authError || !email) throw new Error("Sign in to update this dependent.")
-    const loaded = await fetchFullProfileByEmail(email)
+    const loaded = await fetchFullProfileByEmail(email, user?.id)
     const dependent = loaded?.profile.dependents.find((item) => item.id === id)
     if (!dependent) throw new Error("The linked dependent could not be found.")
     const updated = {
@@ -891,7 +921,7 @@ export function useStore(): StoreApi {
       .eq("id", id)
       .eq("owner_email", email)
     if (error) throw new Error(error.message)
-    const refreshed = await fetchFullProfileByEmail(email)
+    const refreshed = await fetchFullProfileByEmail(email, user?.id)
     if (refreshed) setCurrentUser(refreshed.profile)
   }, [])
 
@@ -926,109 +956,4 @@ export function useStore(): StoreApi {
     updateDependent,
     removeDependent,
   }
-}
-
-export const SPECIALIZATIONS = [
-  "Cardiology",
-  "Dermatology",
-  "Endocrinology",
-  "ENT (Otolaryngology)",
-  "Gastroenterology",
-  "General Medicine",
-  "Gynecology & Obstetrics",
-  "Neurology",
-  "Oncology",
-  "Ophthalmology",
-  "Orthopedics",
-  "Pediatrics",
-  "Psychiatry",
-  "Pulmonology",
-  "Radiology",
-  "Urology",
-] as const
-
-export function computeAge(dob: string): number | null {
-  if (!dob) return null
-  const birth = new Date(dob)
-  if (Number.isNaN(birth.getTime())) return null
-  const now = new Date()
-  let age = now.getFullYear() - birth.getFullYear()
-  const m = now.getMonth() - birth.getMonth()
-  if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age--
-  return age
-}
-
-export function isChildProfile(dob?: string | null): boolean {
-  const age = computeAge(dob ?? "")
-  return age !== null && age < 18
-}
-
-export function uid(): string {
-  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
-}
-
-export function generateParentalCode(length = 8): string {
-  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ"
-  const lower = "abcdefghjkmnpqrstuvwxyz"
-  const digits = "23456789"
-  const special = "!@#$%&*"
-  const all = upper + lower + digits + special
-
-  const pick = (pool: string) => {
-    const idx = crypto.getRandomValues(new Uint32Array(1))[0] % pool.length
-    return pool[idx]
-  }
-
-  const required = [pick(upper), pick(lower), pick(digits), pick(special)]
-  const targetLen = Math.max(5, Math.min(12, length))
-  while (required.length < targetLen) {
-    required.push(pick(all))
-  }
-
-  for (let i = required.length - 1; i > 0; i--) {
-    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1)
-    ;[required[i], required[j]] = [required[j], required[i]]
-  }
-
-  return required.join("")
-}
-
-export function validateParentalCode(code: string): boolean {
-  const trimmed = code.trim()
-  if (trimmed.length < 5 || trimmed.length > 12) return false
-  return /[A-Z]/.test(trimmed) && /[0-9]/.test(trimmed) && /[^A-Za-z0-9]/.test(trimmed)
-}
-
-export type ParsedPractitionerQr = {
-  valid: boolean
-  registrationId: string
-  practitionerName?: string
-  council?: string
-  raw: string
-}
-
-export function recognizeOfficialMmcKydQr(rawPayload: string): ParsedPractitionerQr {
-  const trimmed = rawPayload.trim()
-  if (!trimmed) {
-    return { valid: false, registrationId: "", raw: rawPayload }
-  }
-
-  const mmcMatch = trimmed.match(/(?:MMC|KYD|REG)[-_:\s/]*([A-Z0-9-]{4,24})/i)
-  const registrationId = (mmcMatch?.[1] ?? trimmed).toUpperCase()
-  const looksOfficial =
-    /mmc|kyd|maharashtra\s*medical\s*council|nmc|practitioner/i.test(trimmed) || Boolean(mmcMatch)
-
-  return {
-    valid: looksOfficial,
-    registrationId,
-    council: /kyd/i.test(trimmed) ? "KYD" : "MMC",
-    raw: trimmed,
-  }
-}
-
-export function getPilotRegistrationId(input?: string | null): string {
-  const cleaned = (input ?? "").trim().toUpperCase()
-  if (cleaned) return cleaned
-  const suffix = String(crypto.getRandomValues(new Uint16Array(1))[0] % 10000).padStart(4, "0")
-  return `MMC-PILOT-${suffix}`
 }
