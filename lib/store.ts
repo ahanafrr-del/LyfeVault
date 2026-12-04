@@ -502,7 +502,7 @@ export function useStore(): StoreApi {
       check_card_id: customCardId.toUpperCase(),
     })
     if (availabilityError || typeof isCardIdAvailable !== "boolean") {
-      return { ok: false, error: "Card ID availability could not be verified. Try again." }
+      return { ok: false, error: availabilityError?.message || "Card ID availability could not be verified. Try again." }
     }
     if (!isCardIdAvailable) return { ok: false, error: "That Card ID is already claimed. Choose another one." }
 
@@ -548,11 +548,11 @@ export function useStore(): StoreApi {
       if (error) {
         const message = error.message.toLowerCase()
         if (message.includes("already registered") || message.includes("already been registered")) {
-          return { ok: false, error: "Unable to create the account with these details. Try signing in instead." }
+          return { ok: false, error: "This email is already registered. Try signing in instead." }
         }
-        return { ok: false, error: "Account creation could not be completed. Check your details and try again." }
+        return { ok: false, error: error.message }
       }
-      if (!authData.user) return { ok: false, error: "Account creation could not be completed. Try again." }
+      if (!authData.user) return { ok: false, error: "Account creation returned no user. Try again." }
 
       let authenticatedUser = authData.user
       if (!authData.session) {
@@ -569,11 +569,16 @@ export function useStore(): StoreApi {
       }
 
       const savedProfile = await loadOrCreateAuthenticatedProfile(authenticatedUser)
-      if (!savedProfile) return { ok: false, error: "Your account was created, but its profile could not be loaded." }
+      if (!savedProfile) {
+        return {
+          ok: false,
+          error: "Account created, but profile row was not found in 'profiles'. Check the auth trigger on auth.users.",
+        }
+      }
       setCurrentUser(savedProfile)
       return { ok: true }
     } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : "Could not create the account." }
+      return { ok: false, error: error instanceof Error ? error.message : String(error) }
     }
   }, [])
 
