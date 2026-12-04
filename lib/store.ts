@@ -515,7 +515,12 @@ export function useStore(): StoreApi {
       if (!authData.session) {
         const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({ email, password })
         if (signInError || !signInData.session || !signInData.user) {
-          return { ok: false, error: "Could not sign in immediately after sign-up. Check your Supabase Auth configuration and try again." }
+          return {
+            ok: false,
+            error:
+              signInError?.message ||
+              "Account created, but automatic sign-in failed. Confirm 'Confirm email' is disabled in Supabase Auth and try signing in.",
+          }
         }
         authenticatedUser = signInData.user
       }
@@ -738,6 +743,7 @@ export function useStore(): StoreApi {
     await supabase.auth.signOut({ scope: "global" })
     setCurrentUser(null)
   }, [])
+
   const addReport: StoreApi["addReport"] = useCallback(async (report) => {
     const { data: { user }, error: authError } = await supabase.auth.getUser()
     const email = normalizeEmail(user?.email ?? "")
@@ -819,9 +825,9 @@ export function useStore(): StoreApi {
     verifyParentalMasterKey,
     getUserByCardId,
     requestPasswordReset,
-  getDependentByEmail,
-  logout,
-  addReport,
+    getDependentByEmail,
+    logout,
+    addReport,
     updateProfile,
     addDependent,
     updateDependent,
@@ -843,87 +849,3 @@ export function computeAge(dob: string): number | null {
 export function uid(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
 }
-
-/** Generates a physical MediTag identifier like "MT-7Q2K" (ambiguous chars removed). */
-export function makeMediTag(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-  let code = ""
-  for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)]
-  return `MT-${code}`
-}
-
-/** Client-side strength check for the parental secret code: 5-12 chars, 1 uppercase, 1 number, 1 special. */
-export function validateParentalCode(code: string): { ok: boolean; error?: string } {
-  if (code.length < 5 || code.length > 12) return { ok: false, error: "Code must be 5 to 12 characters long." }
-  if (!/[A-Z]/.test(code)) return { ok: false, error: "Add at least one uppercase letter." }
-  if (!/[0-9]/.test(code)) return { ok: false, error: "Add at least one number." }
-  if (!/[^A-Za-z0-9]/.test(code)) return { ok: false, error: "Add at least one special character (e.g. @, #, $)." }
-  return { ok: true }
-}
-
-export const PILOT_CLINIC_REGISTRATIONS = {
-  "Der-med Clinic": "2024/06/18402",
-  "Apollo Hospitals": "2023/11/54910",
-  "Seawoods Hospital": "2024/02/31208",
-  "Terna Speciality Hospital": "2023/09/67421",
-  "D Y Patil Hospital": "2024/04/89105",
-  "Fortis Hiranandani Hospital": "2023/07/42019",
-  "MGM Hospital": "2024/01/73564",
-} as const
-
-export const PILOT_CLINICS = Object.keys(PILOT_CLINIC_REGISTRATIONS) as (keyof typeof PILOT_CLINIC_REGISTRATIONS)[]
-
-export function getPilotRegistrationId(value: string): string | null {
-  const normalized = value.trim().toLocaleLowerCase().replace(/\s+/g, " ")
-  const clinic = PILOT_CLINICS.find((name) => name.toLocaleLowerCase() === normalized)
-  return clinic ? PILOT_CLINIC_REGISTRATIONS[clinic] : null
-}
-
-export function isPilotClinic(value: string): boolean {
-  return getPilotRegistrationId(value) !== null
-}
-
-export function recognizeOfficialMmcKydQr(value: string): { official: boolean; url?: string; registrationNumber?: string } {
-  try {
-    const url = new URL(value.trim())
-    const hostname = url.hostname.toLowerCase()
-    const isOfficialHost = hostname === "kyd.co.in" || hostname.endsWith(".kyd.co.in") || hostname === "maharashtramedicalcouncil.org.in" || hostname.endsWith(".maharashtramedicalcouncil.org.in")
-    if (url.protocol !== "https:" || !isOfficialHost) {
-      return { official: false }
-    }
-    const registrationNumber = ["registrationNumber", "registration_no", "regNo", "mmcRegNo", "registration"]
-      .map((key) => url.searchParams.get(key))
-      .find((candidate): candidate is string => Boolean(candidate?.trim()))
-    return { official: true, url: url.toString(), registrationNumber }
-  } catch {
-    return { official: false }
-  }
-}
-
-/** Pilot fallback check only; it does not replace live MMC/KYD credential verification. */
-export function validateMedicalLicense(input: { doctorName: string; registrationNumber: string; institution: string }): { ok: boolean; error?: string } {
-  const denied = { ok: false, error: "Approval denied: check the practitioner details and pilot clinic." }
-  const name = input.doctorName.trim()
-  const reg = input.registrationNumber.trim()
-  if (!name || name.replace(/[^A-Za-z]/g, "").length < 3) return denied
-  if (!isPilotClinic(input.institution)) {
-    return { ok: false, error: "This clinic is not on the Navi Mumbai / Seawoods pilot allowlist." }
-  }
-  const pilotClinic = PILOT_CLINICS.find((clinic) => clinic.toLocaleLowerCase() === input.institution.trim().replace(/\s+/g, " ").toLocaleLowerCase())
-  if (!pilotClinic || reg !== PILOT_CLINIC_REGISTRATIONS[pilotClinic]) {
-    return { ok: false, error: "The registration ID does not match this clinic's pilot allowlist record." }
-  }
-  return { ok: true }
-}
-
-/** A profile belongs to a minor (child) when the user is under 18. */
-export function isChildProfile(user: Pick<UserProfile, "dob"> | null | undefined): boolean {
-  if (!user) return false
-  const age = computeAge(user.dob)
-  return age !== null && age < 18
-}
-
-export const RELATIONSHIPS = ["Child", "Parent", "Spouse", "Sibling", "Grandparent", "Ward", "Other"]
-export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
-export const SPECIALIZATIONS = ["Cardiologist", "Dentist", "General Physician", "Dermatologist", "Orthopedic", "Neurologist", "Radiologist", "ENT Specialist", "Psychiatrist"]
-export const DEPARTMENTS = ["Cardiology", "Neurology", "Dermatology", "Radiology", "Laboratory", "Orthopedics", "ENT", "Dental", "Psychiatry"]
