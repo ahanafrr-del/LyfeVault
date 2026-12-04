@@ -1,15 +1,23 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Tag, ShieldAlert, AlertCircle, UserX } from "lucide-react"
 import { ModalShell } from "./shared"
-import type { StoreApi, UserProfile } from "@/lib/store"
+import { buildEmergencySnapshotUrl, type StoreApi, type UserProfile } from "@/lib/store"
 
-/**
- * Top-bar Emergency Access modal. Prompts a responder for a physical Card/Tag ID, looks it up in
- * the local users DB, and — on an exact match — hands the resolved profile back to the parent so
- * it can open Screen 2 (the read-only Emergency Profile View). No login required.
- */
+function normalizeLookupCardId(raw: string): string {
+  const trimmed = raw.trim().toUpperCase()
+  if (/^(1[0-9]{3}|2000)$/.test(trimmed)) {
+    return `LV-${trimmed}`
+  }
+  const compact = trimmed.replace(/[^A-Z0-9]/g, "")
+  if (compact.startsWith("LV") && compact.length > 2) {
+    return `LV-${compact.slice(2)}`
+  }
+  return trimmed
+}
+
 export function EmergencyLookupModal({
   store,
   onClose,
@@ -17,19 +25,32 @@ export function EmergencyLookupModal({
 }: {
   store: StoreApi
   onClose: () => void
-  /** Called with the resolved record so the parent can open the Emergency Read-Only Profile View. */
-  onFound: (profile: UserProfile) => void
+  onFound?: (profile: UserProfile) => void
 }) {
+  const router = useRouter()
   const [cardId, setCardId] = useState("")
   const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
 
   async function lookup() {
     setError(null)
-    const id = cardId.trim()
-    if (!id) return setError("Invalid or unregistered Card/Tag ID.")
-    const found = await store.getUserByCardId(id)
-    if (!found) return setError("Invalid or unregistered Card/Tag ID.")
-    onFound(found)
+    const normalized = normalizeLookupCardId(cardId)
+    if (!normalized) return setError("Invalid or unregistered Card/Tag ID.")
+
+    setLoading(true)
+    try {
+      const found = await store.getUserByCardId(normalized)
+      if (!found) {
+        setError("Invalid or unregistered Card/Tag ID.")
+        return
+      }
+      const targetSlug = found.cardId || normalized
+      onFound?.(found)
+      onClose()
+      router.push(buildEmergencySnapshotUrl(targetSlug))
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -43,8 +64,8 @@ export function EmergencyLookupModal({
         <div className="flex items-start gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-destructive">
           <ShieldAlert className="h-6 w-6 shrink-0" />
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Enter the Card/Tag ID printed on the patient&apos;s physical card to open their critical
-            emergency profile. No login required.
+            Enter the Card/Tag ID printed on the patient&apos;s physical card to open their public
+            read-only emergency snapshot. No login required.
           </p>
         </div>
 
@@ -59,7 +80,7 @@ export function EmergencyLookupModal({
             <input
               autoFocus
               className="w-full rounded-xl border border-border bg-input py-2.5 pl-10 pr-3 text-sm font-semibold uppercase tracking-wider text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-              placeholder="e.g. LV-8H3N2"
+              placeholder="e.g. LV-1016"
               value={cardId}
               onChange={(e) => {
                 setCardId(e.target.value)
@@ -81,11 +102,12 @@ export function EmergencyLookupModal({
 
         <button
           type="button"
+          disabled={loading}
           onClick={lookup}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-destructive py-3 text-sm font-bold text-white shadow-lg shadow-destructive/30 transition hover:brightness-105"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-destructive py-3 text-sm font-bold text-white shadow-lg shadow-destructive/30 transition hover:brightness-105 disabled:opacity-60"
         >
           <AlertCircle className="h-5 w-5" />
-          Access Emergency Profile
+          {loading ? "Opening Snapshot..." : "Access Emergency Profile"}
         </button>
       </div>
     </ModalShell>
