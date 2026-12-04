@@ -83,7 +83,7 @@ function getStaticSnapshotSlug(user: UserProfile): string {
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-\$/g, "")
+    .replace(/^-|-$/g, "")
   return `snap-${seed || "user"}`
 }
 
@@ -371,4 +371,162 @@ export function ProfileScreen({
                 onChange={(e) => setDraft((d) => ({ ...d, emergencyName: e.target.value }))}
               />
             </ProfileField>
-            <ProfileField icon={<UserIcon className="h-4 w-4" />} locked={!
+            <ProfileField icon={<UserIcon className="h-4 w-4" />} locked={!active}>
+              <input
+                className={fieldClass(!active)}
+                placeholder="Relationship (e.g., Parent, Spouse)"
+                value={
+                  active
+                    ? draft.emergencyRelation
+                    : savedContact?.relation || "Relationship not set"
+                }
+                readOnly={!active}
+                aria-readonly={!active}
+                onChange={(e) => setDraft((d) => ({ ...d, emergencyRelation: e.target.value }))}
+              />
+            </ProfileField>
+            <ProfileField icon={<Phone className="h-4 w-4" />} locked={!active}>
+              <input
+                type="tel"
+                className={fieldClass(!active)}
+                placeholder="Emergency contact phone"
+                value={active ? draft.emergencyPhone : savedContact?.phone || "Phone not set"}
+                readOnly={!active}
+                aria-readonly={!active}
+                onChange={(e) => setDraft((d) => ({ ...d, emergencyPhone: e.target.value }))}
+              />
+            </ProfileField>
+          </div>
+        </section>
+
+        {/* Medical information */}
+        <section className="rounded-2xl bg-card p-4 shadow-sm">
+          <h2 className="mb-3 text-sm font-bold text-foreground">Medical Summary</h2>
+          <div className="flex flex-col gap-3">
+            <ProfileField icon={<AlertTriangle className="h-4 w-4" />} locked={!active}>
+              <input
+                className={fieldClass(!active)}
+                placeholder="Allergies (comma separated)"
+                value={
+                  active
+                    ? draft.allergies
+                    : user.allergies.length
+                      ? user.allergies.join(", ")
+                      : "None recorded"
+                }
+                readOnly={!active}
+                aria-readonly={!active}
+                onChange={(e) => setDraft((d) => ({ ...d, allergies: e.target.value }))}
+              />
+            </ProfileField>
+            <ProfileField icon={<HeartPulse className="h-4 w-4" />} locked={!active}>
+              <input
+                className={fieldClass(!active)}
+                placeholder="Conditions (comma separated)"
+                value={
+                  active
+                    ? draft.conditions
+                    : user.conditions.length
+                      ? user.conditions.join(", ")
+                      : "None recorded"
+                }
+                readOnly={!active}
+                aria-readonly={!active}
+                onChange={(e) => setDraft((d) => ({ ...d, conditions: e.target.value }))}
+              />
+            </ProfileField>
+            <ProfileField icon={<Pill className="h-4 w-4" />} locked={!active}>
+              <input
+                className={fieldClass(!active)}
+                placeholder="Medications (comma separated)"
+                value={
+                  active
+                    ? draft.medications
+                    : user.medications.length
+                      ? user.medications.join(", ")
+                      : "None recorded"
+                }
+                readOnly={!active}
+                aria-readonly={!active}
+                onChange={(e) => setDraft((d) => ({ ...d, medications: e.target.value }))}
+              />
+            </ProfileField>
+          </div>
+        </section>
+
+        {!readOnly && (
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              onClick={save}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition hover:brightness-110"
+            >
+              <Save className="h-4 w-4" />
+              Save Changes
+            </button>
+            <button
+              type="button"
+              onClick={generateSnapshotQr}
+              disabled={qrBusy}
+              className="flex items-center justify-center gap-2 rounded-xl border border-primary/30 bg-card px-4 py-3 text-sm font-semibold text-primary shadow-sm transition hover:bg-primary/5 disabled:opacity-60"
+            >
+              <QrCode className="h-4 w-4" />
+              {qrBusy ? "Generating…" : "Generate QR"}
+            </button>
+          </div>
+        )}
+
+        <div className="space-y-2 pt-1">
+          <button
+            type="button"
+            onClick={addPasskey}
+            disabled={passkeyBusy}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card py-3 text-sm font-semibold text-foreground transition hover:bg-secondary/70 disabled:opacity-60"
+          >
+            <Fingerprint className="h-4 w-4 text-primary" />
+            {passkeyBusy ? "Setting up passkey…" : "Add Passkey"}
+          </button>
+          {passkeyMessage && (
+            <p className="px-1 text-center text-xs text-muted-foreground">{passkeyMessage}</p>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={onLogout}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-card py-3 text-sm font-semibold text-destructive transition hover:bg-destructive/5"
+        >
+          <LogOut className="h-4 w-4" />
+          Sign out
+        </button>
+
+        <LegalFooter onPrivacy={onPrivacy} className="pt-2" />
+      </div>
+    </div>
+  )
+}
+
+function ProfileField({
+  icon,
+  locked,
+  children,
+}: {
+  icon: React.ReactNode
+  locked: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">
+        {icon}
+      </span>
+      {children}
+      {locked && (
+        <Lock
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/70"
+        />
+      )}
+    </div>
+  )
+}
