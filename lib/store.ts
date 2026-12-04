@@ -234,21 +234,28 @@ export function generateParentalCode(length = 8): string {
   return chars.join("")
 }
 
-export function validateParentalCode(code: string): boolean {
-  if (typeof code !== "string") return false
-  if (code.length < 5 || code.length > 12) return false
-  return /[A-Z]/.test(code) && /\d/.test(code) && /[^A-Za-z0-9]/.test(code)
+export function validateParentalCode(code: string): { ok: boolean; error?: string } {
+  if (typeof code !== "string" || code.length < 5 || code.length > 12) {
+    return { ok: false, error: "Secret access code must be 5 to 12 characters long." }
+  }
+  if (!/[A-Z]/.test(code) || !/\d/.test(code) || !/[^A-Za-z0-9]/.test(code)) {
+    return {
+      ok: false,
+      error: "Include at least one uppercase letter, one number, and one special character.",
+    }
+  }
+  return { ok: true }
 }
 
 export function buildEmergencySnapshotUrl(cardId: string, origin?: string): string {
-  const normalized = cardId.trim().toUpperCase()
+  const normalized = encodeURIComponent(cardId.trim().toUpperCase())
   const baseOrigin =
     origin ??
     (typeof window !== "undefined"
       ? window.location.origin
-      : process.env.NEXT_PUBLIC_APP_URL ?? "")
-  const params = new URLSearchParams({ card: normalized })
-  return baseOrigin ? `${baseOrigin}/emergency?${params.toString()}` : `/emergency?${params.toString()}`
+      : process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "")
+  const cleanOrigin = baseOrigin.replace(/\/+$/, "")
+  return cleanOrigin ? `${cleanOrigin}/emergency/${normalized}` : `/emergency/${normalized}`
 }
 
 export function uid(): string {
@@ -263,7 +270,12 @@ function normalizeEmail(email: string): string {
 }
 
 function normalizeCardId(cardId: string): string {
-  return cardId.trim().toLowerCase()
+  const trimmed = cardId.trim().toUpperCase()
+  const compact = trimmed.replace(/[^A-Z0-9]/g, "")
+  if (compact.startsWith("LV") && compact.length > 2) {
+    return `LV-${compact.slice(2)}`
+  }
+  return trimmed
 }
 
 function asStringArray(value: unknown): string[] {
@@ -624,7 +636,7 @@ export function useStore(): StoreApi {
     const password = data.password
     const dob = data.dob?.trim() ?? ""
     const age = computeAge(dob)
-    const customCardId = data.cardId?.trim().toUpperCase() ?? ""
+    const customCardId = data.cardId ? normalizeCardId(data.cardId) : ""
 
     if (!email || !password) return { ok: false, error: "Email and password are required." }
     if (!dob || age === null || age < 0) return { ok: false, error: "Enter a valid date of birth." }
@@ -746,11 +758,11 @@ export function useStore(): StoreApi {
   }, [])
 
   const loginByCard: StoreApi["loginByCard"] = useCallback(async (cardId, password) => {
-    const target = cardId.trim()
+    const target = normalizeCardId(cardId)
     if (!target) return { ok: false, error: "Enter your Card/Tag ID." }
     if (!password) return { ok: false, error: "Enter your password." }
 
-    if (!/^LV-(1[0-9]{3}|2000)$/i.test(target)) {
+    if (!/^LV-(1[0-9]{3}|2000)$/.test(target)) {
       return { ok: false, error: "Enter a Card ID from LV-1000 to LV-2000." }
     }
 
@@ -758,7 +770,7 @@ export function useStore(): StoreApi {
       const response = await fetch("/api/auth/card-login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cardId: target.toUpperCase(), password }),
+        body: JSON.stringify({ cardId: target, password }),
       })
       const result = (await response.json()) as {
         error?: string
@@ -844,7 +856,7 @@ export function useStore(): StoreApi {
         gender: String(record.gender ?? ""),
         email: "",
         password: "",
-        cardId: String(record.card_id ?? ""),
+        cardId: String(record.card_id ?? target),
         allergies: asStringArray(record.allergies),
         conditions: asStringArray(record.conditions),
         medications: asStringArray(record.medications),
@@ -934,114 +946,116 @@ export function useStore(): StoreApi {
     }
   }, [])
 
-  const getDependentByEmail: StoreApi["getDependentByEmail"] = useCallback(async (email) => {
-    const key = normalizeEmail(email)
-    if (!key) return null
-
-    try {
-      const { data: depRow, error } = await supabase
+  const getDependentByEmail: StoreApi["getDependentByEmail"] = useCallback(
+    async (email) => {
+      const key = normalizeEmail(email)
+      if (!key) return null
+      const localMatch = currentUser?.dependents.find((d) => normalizeEmail(d.assignedEmail) === key)
+      if (localMatch) return localMatch
+      const { data, error } = await supabase
         .from("dependents")
         .select(
           "id,owner_email,name,dob,relationship,blood_group,allergies,conditions,medications,contacts,assigned_email,card_id,medi_tag_id",
         )
         .eq("assigned_email", key)
         .maybeSingle()
-      if (error || !depRow) return null
-      return mapDependentRow(depRow as DependentRow)
-    } catch {
-      return null
-    }
-  }, [])
+      if (error || !data) return null
+      return mapDependentRow(data as DependentRow)
+    },
+    [currentUser],
+  )
 
   const logout: StoreApi["logout"] = useCallback(async () => {
-    await supabase.auth.signOut({ scope: "global" })
+    await supabase.auth.signOut()
     setCurrentUser(null)
   }, [])
 
-  const addReport: StoreApi["addReport"] = useCallback(async (report) => {
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser()
-    const email = normalizeEmail(user?.email ?? "")
-    if (authError || !email) throw new Error("Sign in to add a report.")
+  const addReport: StoreApi["addReport"] = useCallback(
+    async (report) => {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser()
+      const email = normalizeEmail(user?.email ?? "")
+      if (authError || !email) throw new Error("Sign in to add a medical report.")
 
-    const newReport: MedicalReport = { ...report, id: uid(), createdAt: Date.now() }
-    const { error } = await supabase.from("medical_reports").insert({
-      id: newReport.id,
-      owner_email: email,
-      doctor_name: newReport.doctorName,
-      specialization: newReport.specialization,
-      clinic: newReport.clinic,
-      date: newReport.date,
-      time: newReport.time,
-      license_number: newReport.licenseNumber,
-      file_name: newReport.fileName,
-      notes: newReport.notes,
-      file_path: newReport.filePath ?? null,
-      uploaded_by_role: "patient",
-      dependent_id: newReport.dependentId ?? null,
-      created_at: newReport.createdAt,
-    })
+      const newReport: MedicalReport = {
+        ...report,
+        id: uid(),
+        createdAt: Date.now(),
+      }
 
-    if (error) throw new Error(error.message)
+      const { error } = await supabase.from("medical_reports").insert({
+        id: newReport.id,
+        owner_email: email,
+        doctor_name: newReport.doctorName,
+        specialization: newReport.specialization,
+        clinic: newReport.clinic,
+        date: newReport.date,
+        time: newReport.time,
+        license_number: newReport.licenseNumber,
+        file_name: newReport.fileName,
+        notes: newReport.notes,
+        created_at: newReport.createdAt,
+        file_path: newReport.filePath ?? null,
+        uploaded_by_role: newReport.uploadedByRole ?? "patient",
+        doctor_mmc_id: newReport.doctorMmcId ?? null,
+        dependent_id: newReport.dependentId ?? null,
+      })
+      if (error) throw new Error(error.message)
 
-    const refreshed = await fetchFullProfileByEmail(email, user?.id)
-    if (refreshed) setCurrentUser(refreshed.profile)
-  }, [])
+      const refreshed = await fetchFullProfileByEmail(email, user?.id)
+      if (refreshed) setCurrentUser(refreshed.profile)
+    },
+    [],
+  )
 
   const updateProfile: StoreApi["updateProfile"] = useCallback(
     async (partial) => {
-      await updateStoredProfile((profile) => ({ ...profile, ...partial, email: profile.email, password: "" }))
+      await updateStoredProfile((profile) => ({ ...profile, ...partial }))
     },
     [updateStoredProfile],
   )
 
-  const addDependent: StoreApi["addDependent"] = useCallback(async () => {
-    throw new Error("Dependents must complete the Gmail verification flow before they can be linked.")
-  }, [])
+  const addDependent: StoreApi["addDependent"] = useCallback(
+    async (data) => {
+      const created: DependentProfile = {
+        ...data,
+        id: uid(),
+        cardId: data.cardId ? normalizeCardId(data.cardId) : "",
+        mediTagId: data.mediTagId || uid(),
+      }
+      await updateStoredProfile((profile) => ({
+        ...profile,
+        dependents: [...profile.dependents, created],
+      }))
+    },
+    [updateStoredProfile],
+  )
 
-  const updateDependent: StoreApi["updateDependent"] = useCallback(async (id, partial) => {
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser()
-    const email = normalizeEmail(user?.email ?? "")
-    if (authError || !email) throw new Error("Sign in to update this dependent.")
-    const loaded = await fetchFullProfileByEmail(email, user?.id)
-    const dependent = loaded?.profile.dependents.find((item) => item.id === id)
-    if (!dependent) throw new Error("The linked dependent could not be found.")
-    const updated = {
-      ...dependent,
-      ...partial,
-      id,
-      assignedEmail: normalizeEmail(partial.assignedEmail ?? dependent.assignedEmail),
-    }
-    const { error } = await supabase
-      .from("dependents")
-      .update({
-        name: updated.name,
-        dob: updated.dob,
-        relationship: updated.relationship,
-        blood_group: updated.bloodGroup,
-        allergies: updated.allergies,
-        conditions: updated.conditions,
-        medications: updated.medications,
-        contacts: updated.contacts,
-        card_id: updated.cardId || null,
-      })
-      .eq("id", id)
-      .eq("owner_email", email)
-    if (error) throw new Error(error.message)
-    const refreshed = await fetchFullProfileByEmail(email, user?.id)
-    if (refreshed) setCurrentUser(refreshed.profile)
-  }, [])
+  const updateDependent: StoreApi["updateDependent"] = useCallback(
+    async (id, partial) => {
+      await updateStoredProfile((profile) => ({
+        ...profile,
+        dependents: profile.dependents.map((d) =>
+          d.id === id
+            ? {
+                ...d,
+                ...partial,
+                cardId: partial.cardId !== undefined ? normalizeCardId(partial.cardId) : d.cardId,
+              }
+            : d,
+        ),
+      }))
+    },
+    [updateStoredProfile],
+  )
 
   const removeDependent: StoreApi["removeDependent"] = useCallback(
     async (id) => {
       await updateStoredProfile((profile) => ({
         ...profile,
-        dependents: profile.dependents.filter((dependent) => dependent.id !== id),
+        dependents: profile.dependents.filter((d) => d.id !== id),
       }))
     },
     [updateStoredProfile],
