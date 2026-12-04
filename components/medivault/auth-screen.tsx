@@ -1,17 +1,23 @@
 "use client"
 
 import { useState } from "react"
-import { AlertCircle, Ambulance, CalendarDays, Lock, Mail, User, Tag, Stethoscope, Fingerprint } from "lucide-react"
+import {
+  AlertCircle,
+  Ambulance,
+  CalendarDays,
+  Lock,
+  Mail,
+  User,
+  Tag,
+  Stethoscope,
+  Fingerprint,
+} from "lucide-react"
 import { Logo } from "./shared"
 import { PractitionerScan, type PractitionerSession } from "./practitioner-scan"
 import { EmergencyLookupModal } from "./emergency-lookup"
 import { ForgotPasswordModal } from "./forgot-password"
 import { LegalFooter, LegalLinks } from "./legal"
 import { computeAge, type StoreApi, type UserProfile } from "@/lib/store"
-
-function generateCardNumber() {
-  return String(Math.floor(1000 + Math.random() * 1001))
-}
 
 export function AuthScreen({
   store,
@@ -51,38 +57,51 @@ export function AuthScreen({
     if (isSubmitting) return
     setError(null)
     setIsSubmitting(true)
+
     try {
       if (mode === "login") {
-        const res = loginMethod === "card"
-          ? await store.loginByCard(`LV-${cardId.trim()}`, password)
-          : await store.login(email, password)
-        if (!res.ok) return setError(res.error ?? "Login failed.")
+        const res =
+          loginMethod === "card"
+            ? await store.loginByCard(`LV-${cardId.trim()}`, password)
+            : await store.login(email.trim(), password)
+
+        if (!res.ok) {
+          setError(res.error ?? "Login failed.")
+          return
+        }
         onAuthed("login")
       } else {
-        if (!name.trim() || !email.trim() || !password || !dob) return setError("Enter your name, date of birth, email, and password.")
-        if (!agreeTerms)
-          return setError("Consent to the Privacy Policy and health-data processing is required to register.")
-
-        let res: { ok: boolean; error?: string } = { ok: false, error: "Sign up failed" }
-        for (let attempt = 0; attempt < 5; attempt++) {
-          const generatedId = `LV-${generateCardNumber()}`
-          res = await store.register({
-            name: name.trim(),
-            email: email.trim(),
-            password,
-            dob,
-            cardId: generatedId,
-          })
-          if (res.ok) break
-          if (!res.error?.toLowerCase().includes("card")) break
+        if (!name.trim() || !email.trim() || !password || !dob) {
+          setError("Enter your name, date of birth, email, and password.")
+          return
+        }
+        if (!agreeTerms) {
+          setError("Consent to the Privacy Policy and health-data processing is required to register.")
+          return
         }
 
-        if (!res.ok) return setError(res.error || "Sign up failed")
+        // Let the database trigger generate and enforce the LV-1000..LV-2000 card_id.
+        const res = await store.register({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          dob,
+        })
+
+        if (!res.ok) {
+          setError(res.error || "Sign up failed")
+          return
+        }
         onAuthed("signup")
       }
     } catch (submitError) {
       const message = submitError instanceof Error ? submitError.message : null
-      setError(message || (mode === "signup" ? "Account creation could not be completed. Try again." : "Login could not be completed. Try again."))
+      setError(
+        message ||
+          (mode === "signup"
+            ? "Account creation could not be completed. Try again."
+            : "Login could not be completed. Try again.")
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -93,7 +112,6 @@ export function AuthScreen({
 
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-secondary px-6 pb-8 pt-8">
-      {/* Top title bar with app logo + top-right Emergency Access trigger */}
       <div className="flex items-center justify-between gap-2">
         <Logo size="md" />
         <button
@@ -130,21 +148,19 @@ export function AuthScreen({
 
       <form onSubmit={submit} className="mx-auto mt-6 flex w-full max-w-sm flex-col gap-3">
         {mode === "signup" && (
-          <Field icon={<User className="h-4 w-4" />}>
-            <input
-              className={inputClass}
-              placeholder="Full name"
-              aria-label="Full name"
-              autoComplete="name"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </Field>
-        )}
-
-        {mode === "signup" && (
           <>
+            <Field icon={<User className="h-4 w-4" />}>
+              <input
+                className={inputClass}
+                placeholder="Full name"
+                aria-label="Full name"
+                autoComplete="name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </Field>
+
             <Field icon={<CalendarDays className="h-4 w-4" />}>
               <input
                 type="date"
@@ -157,11 +173,16 @@ export function AuthScreen({
                 onChange={(e) => setDob(e.target.value)}
               />
             </Field>
-            {dob && age !== null && <p className="-mt-2 px-1 text-xs text-muted-foreground">Age: <span className="font-semibold text-foreground">{age} years</span> · {age < 18 ? "Minor account · read-only by default" : "Adult account · full access"}</p>}
+
+            {dob && age !== null && (
+              <p className="-mt-2 px-1 text-xs text-muted-foreground">
+                Age: <span className="font-semibold text-foreground">{age} years</span> ·{" "}
+                {age < 18 ? "Minor account · read-only by default" : "Adult account · full access"}
+              </p>
+            )}
           </>
         )}
 
-        {/* Login method toggle (email vs Card/Tag ID) */}
         {mode === "login" && (
           <div className="flex rounded-xl bg-card p-1 shadow-sm">
             {(["email", "card"] as const).map((m) => (
@@ -185,7 +206,9 @@ export function AuthScreen({
 
         {mode === "login" && loginMethod === "card" ? (
           <div className="flex items-center overflow-hidden rounded-xl border border-border bg-input focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
-            <span className="border-r border-border px-4 py-3 text-sm font-bold tracking-wide text-primary">LV-</span>
+            <span className="border-r border-border px-4 py-3 text-sm font-bold tracking-wide text-primary">
+              LV-
+            </span>
             <input
               className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm tracking-[0.18em] text-foreground outline-none"
               aria-label="Four-digit Card ID"
@@ -289,7 +312,11 @@ export function AuthScreen({
         )}
 
         {error && (
-          <div role="alert" aria-live="polite" className="flex items-center gap-2 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <div
+            role="alert"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -305,7 +332,6 @@ export function AuthScreen({
         </button>
       </form>
 
-      {/* Practitioner quick login */}
       <div className="mx-auto mt-5 w-full max-w-sm">
         <button
           type="button"
