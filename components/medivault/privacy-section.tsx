@@ -35,7 +35,7 @@ async function loadPrivacy() {
   }
 }
 
-const PRIVACY_CONTACT = process.env.NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL || "privacy@lyfevault.app"
+const PRIVACY_CONTACT = "lyfevault2026@gmail.com"
 const ACTION_LABELS: Record<string, string> = {
   insurance_reveal: "Sensitive insurance details revealed",
   ecard_view: "Insurance E-card opened",
@@ -194,7 +194,7 @@ export function PrivacySection({ onLogout, readOnly = false }: { onLogout: () =>
             <PolicyClause title="Security">Data is sent over encrypted HTTPS/TLS connections and stored using the hosting provider&apos;s encryption-at-rest safeguards. Database access is constrained by Supabase RLS policies; private E-cards use a non-public storage bucket and short-lived signed URLs. Passkeys use WebAuthn and device biometrics are not transmitted to LyfeVault. No online service can promise absolute security; keep your account credentials and physical Card ID private.</PolicyClause>
             <PolicyClause title="Retention and deletion">We retain account and health records while your account is active, and only longer where required for security, legal, or dispute-resolution obligations. You can export your records or request account deletion in Privacy Settings. Deletion removes associated account records and stored E-cards; backups may persist temporarily until normal backup rotation.</PolicyClause>
             <PolicyClause title="Children and dependents">A guardian must have authority to manage a dependent profile. The guardian is responsible for accuracy, access permissions, and the dependent&apos;s privacy choices as applicable law requires.</PolicyClause>
-            <PolicyClause title="Policy updates and grievances">We will update this policy when our practices change and show the current effective date here. For privacy questions or grievances, contact the LyfeVault privacy officer at <a className="font-semibold text-primary underline" href={`mailto:${PRIVACY_CONTACT}`}>{PRIVACY_CONTACT}</a>. The address is configurable with NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL; confirm it is monitored before production use.</PolicyClause>
+            <PolicyClause title="Policy updates and grievances">We will update this policy when our practices change and show the current effective date here. For privacy questions or grievances, contact the LyfeVault privacy officer at <a className="font-semibold text-primary underline" href={`mailto:${PRIVACY_CONTACT}`}>{PRIVACY_CONTACT}</a>. Please do not include medical information in your message.</PolicyClause>
           </div>
         </article>
       </div>

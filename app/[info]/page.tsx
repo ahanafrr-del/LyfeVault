@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowRight, HeartPulse, LockKeyhole, ScanLine } from "lucide-react"
+import { HeartPulse } from "lucide-react"
 import { InquiryForm } from "@/components/medivault/inquiry-form"
 
 const pages = {
@@ -55,7 +55,17 @@ export default async function InformationPage({ params }: { params: Promise<{ in
 }
 
 function About() {
-  return <div className="flex flex-col gap-8"><div className="max-w-3xl"><h2 className="text-2xl font-bold">Every Second Counts in the Golden Hour</h2><p className="mt-4 text-base leading-relaxed text-muted-foreground">Built in Maharashtra, India, LyfeVault is designed to help people keep important health information close at hand when it matters.</p></div><div className="grid gap-4 sm:grid-cols-2"><div className="rounded-2xl border border-border bg-card p-6"><ScanLine className="size-6 text-primary" /><h3 className="mt-4 text-lg font-bold">Zone 1 · Emergency triage</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">An emergency card or link can help a responder quickly find a limited snapshot of essential information.</p></div><div className="rounded-2xl border border-border bg-card p-6"><LockKeyhole className="size-6 text-primary" /><h3 className="mt-4 text-lg font-bold">Zone 2 · Medical vault</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">The planned PIN-protected vault is intended for more private medical information. It is not yet available.</p></div></div><Link href="/pricing" className="inline-flex w-fit items-center gap-2 font-bold text-primary">Explore pricing <ArrowRight className="size-4" /></Link></div>
+  return <div className="flex max-w-3xl flex-col gap-8 text-base leading-relaxed text-muted-foreground">
+    <p className="rounded-xl border border-border bg-card p-4 text-sm text-foreground">Some features described below, including dynamic QR snapshots and card ordering, are not yet available. Do not rely on LyfeVault as your only source of emergency information.</p>
+    <section className="flex flex-col gap-5">
+      <h2 className="text-2xl font-bold text-foreground">About LyfeVault</h2>
+      <p>In an emergency, every second counts—and critical medical details shouldn&apos;t be locked behind passwords, slow manual lookups, or complicated forms. LyfeVault was built to bridge the gap between personal health preparedness and instant, life-saving access.</p>
+      <p>Created by Ahana Ajay Thakur, LyfeVault combines encrypted NFC card technology with smart, dynamically updated QR snapshots so first responders, doctors, and bystanders can immediately access vital emergency information—such as allergies, emergency contacts, and critical medical notes—simply by tapping a card or scanning a code.</p>
+      <p>Whether protecting yourself or managing read-only emergency profiles for your dependents, LyfeVault keeps your sensitive full medical records secure while ensuring your essential emergency snapshot is always accurate, up to date, and accessible in real time without ever needing to replace your physical card.</p>
+    </section>
+    <section className="flex flex-col gap-3"><h2 className="text-2xl font-bold text-foreground">Our Mission</h2><p>To make personal and family emergency readiness effortless, reliable, and universally accessible—giving individuals and parents peace of mind knowing that critical information is always one tap or scan away.</p></section>
+    <section className="flex flex-col gap-3"><h2 className="text-2xl font-bold text-foreground">Contact &amp; Support</h2><p>Have questions, feedback, or need assistance with your LyfeVault card? Reach out to us anytime at <a className="font-semibold text-primary underline underline-offset-4" href="mailto:lyfevault2026@gmail.com">lyfevault2026@gmail.com</a>.</p></section>
+  </div>
 }
 
 function Pricing() {
@@ -63,8 +73,8 @@ function Pricing() {
 }
 
 function Contact() {
-  const email = process.env.NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL || "privacy@lyfevault.app"
-  return <div className="grid gap-8 md:grid-cols-2"><div className="flex flex-col gap-5"><p className="leading-relaxed text-muted-foreground">Questions about LyfeVault or your information? Draft an inquiry below and send it using your email app.</p><div className="rounded-2xl border border-border bg-card p-6"><p className="text-sm font-bold">Privacy contact</p><a className="mt-2 inline-block text-primary underline underline-offset-4" href={`mailto:${email}`}>{email}</a><p className="mt-5 text-sm font-bold">Location</p><p className="mt-1 text-sm text-muted-foreground">Maharashtra, India</p><p className="mt-4 text-sm leading-relaxed text-muted-foreground">A dedicated support address and full postal address have not yet been provided.</p></div></div><InquiryForm email={email} /></div>
+  const email = "lyfevault2026@gmail.com"
+  return <div className="grid gap-8 md:grid-cols-2"><div className="flex flex-col gap-5"><p className="leading-relaxed text-muted-foreground">Questions, complaints, or need help with your LyfeVault card? Draft an inquiry below and send it using your email app.</p><div className="rounded-2xl border border-border bg-card p-6"><p className="text-sm font-bold">Contact &amp; Support</p><a className="mt-2 inline-block break-all text-primary underline underline-offset-4" href={`mailto:${email}`}>{email}</a><p className="mt-5 text-sm font-bold">Location</p><p className="mt-1 text-sm text-muted-foreground">Maharashtra, India</p></div></div><InquiryForm email={email} /></div>
 }
 
 function Legal({ sections }: { sections: [string, string][] }) {

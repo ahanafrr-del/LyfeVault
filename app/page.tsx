@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
 import { Bell } from "lucide-react"
 import { useStore, isChildProfile, type UserProfile } from "@/lib/store"
 import { SplashScreen } from "@/components/medivault/splash-screen"
@@ -27,6 +27,10 @@ type Stage = "splash" | "auth" | "segment" | "emergency" | "app" | "clinical"
 type Overlay = "chatbot" | "summary" | "upload" | null
 type SubScreen = "departments" | "dependents" | null
 
+const subscribeToLocation = () => () => {}
+const getSignInIntent = () => new URLSearchParams(window.location.search).get("signin") === "1"
+const getServerSignInIntent = () => false
+
 export default function Page() {
   const store = useStore()
   const [stage, setStage] = useState<Stage>("splash")
@@ -41,7 +45,8 @@ export default function Page() {
 
   const user = store.currentUser
   const minor = isChildProfile(user)
-  const visibleStage = store.ready && user && stage === "splash" ? "app" : stage
+  const directSignIn = useSyncExternalStore(subscribeToLocation, getSignInIntent, getServerSignInIntent)
+  const visibleStage = stage === "splash" && store.ready ? user ? "app" : directSignIn ? "auth" : stage : stage
 
   function handleDashboardAction(action: DashboardAction) {
     switch (action) {
@@ -212,7 +217,7 @@ export default function Page() {
   if (visibleStage === "app" && user) {
     return (
       <main data-app-shell className="min-h-screen bg-background">
-        <div className="h-[100dvh] min-h-[560px] w-full md:h-screen md:min-h-0">
+        <div className="h-[100dvh] w-full">
           <AppShell
             user={user}
             active={tab}

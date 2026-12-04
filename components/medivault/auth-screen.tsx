@@ -124,6 +124,7 @@ export function AuthScreen({
             <input
               className={inputClass}
               placeholder="Full name"
+              aria-label="Full name"
               autoComplete="name"
               required
               value={name}
@@ -208,6 +209,8 @@ export function AuthScreen({
               type="email"
               className={inputClass}
               placeholder="Email ID"
+              aria-label="Email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -220,6 +223,8 @@ export function AuthScreen({
             type="password"
             className={inputClass}
             placeholder="Password"
+            aria-label="Password"
+            autoComplete={mode === "signup" ? "new-password" : "current-password"}
             required
             minLength={mode === "signup" ? 6 : undefined}
             value={password}
