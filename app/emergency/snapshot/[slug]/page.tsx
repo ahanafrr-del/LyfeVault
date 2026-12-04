@@ -24,11 +24,15 @@ function getSupabaseServer() {
 
 function normalizeCardId(raw: string): string {
   const decoded = decodeURIComponent(raw).trim()
-  const compact = decoded.toUpperCase().replace(/[^A-Z0-9]/g, "")
+  const upper = decoded.toUpperCase()
+  if (/^(1[0-9]{3}|2000)$/.test(upper)) {
+    return `LV-${upper}`
+  }
+  const compact = upper.replace(/[^A-Z0-9]/g, "")
   if (compact.startsWith("LV") && compact.length > 2) {
     return `LV-${compact.slice(2)}`
   }
-  return decoded.toUpperCase()
+  return upper
 }
 
 function formatStringList(value: unknown): string[] {
@@ -55,6 +59,9 @@ function extractRpcRecord(rpcData: unknown): Record<string, unknown> | null {
     if (obj.found === false) return null
     if (obj.profile && typeof obj.profile === "object") {
       return obj.profile as Record<string, unknown>
+    }
+    if (obj.data && typeof obj.data === "object") {
+      return obj.data as Record<string, unknown>
     }
     return obj
   }
@@ -149,7 +156,10 @@ export default async function EmergencySnapshotPage({
             </span>
             <h1 className="mt-1 text-xl font-bold">{profile?.name || "Medical Profile"}</h1>
             <p className="text-xs text-slate-500">
-              Card ID: <span className="font-mono font-semibold">{profile?.card_id || normalizedCardId || slug}</span>
+              Card ID:{" "}
+              <span className="font-mono font-semibold">
+                {profile?.card_id || normalizedCardId || slug}
+              </span>
             </p>
           </div>
           {profile?.blood_group && (
