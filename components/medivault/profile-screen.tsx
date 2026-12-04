@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import QRCode from "qrcode"
 import {
   Lock,
   LogOut,
@@ -10,7 +9,6 @@ import {
   ShieldCheck,
   Fingerprint,
   Check,
-  QrCode,
   Phone,
   User as UserIcon,
   Calendar,
@@ -21,6 +19,7 @@ import {
 } from "lucide-react"
 import { ScreenHeader } from "./shared"
 import { LegalFooter } from "./legal"
+import { ProfileEmergencyCard } from "./profile-emergency-card"
 import {
   computeAge,
   isChildProfile,
@@ -78,15 +77,6 @@ function buildContacts(user: UserProfile, draft: Draft): EmergencyContact[] {
   return [{ id: existingId, name, relation, phone }]
 }
 
-function getStaticSnapshotSlug(user: UserProfile): string {
-  const seed = (user.cardId || user.email || "profile")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-  return `snap-${seed || "user"}`
-}
-
 export function ProfileScreen({
   store,
   user,
@@ -100,14 +90,11 @@ export function ProfileScreen({
   onLogout: () => void
   onPrivacy: () => void
 }) {
-  const readOnly = isChildProfile(user) && !unlocked
+  const readOnly = isChildProfile(user.dob) && !unlocked
   const age = computeAge(user.dob)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<Draft>(() => toDraft(user))
   const [savedFlash, setSavedFlash] = useState(false)
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
-  const [qrSlugUrl, setQrSlugUrl] = useState<string | null>(null)
-  const [qrBusy, setQrBusy] = useState(false)
   const [passkeyBusy, setPasskeyBusy] = useState(false)
   const [passkeyMessage, setPasskeyMessage] = useState<string | null>(null)
 
@@ -155,33 +142,6 @@ export function ProfileScreen({
     setEditing(false)
     setSavedFlash(true)
     window.setTimeout(() => setSavedFlash(false), 2000)
-  }
-
-  async function generateSnapshotQr() {
-    setQrBusy(true)
-    try {
-      await saveProfileOnly()
-      const origin = typeof window !== "undefined" ? window.location.origin : ""
-      const slug = getStaticSnapshotSlug(user)
-      const lookupParam = encodeURIComponent(user.cardId || user.email)
-      const staticUrl = `${origin}/emergency/snapshot/${slug}?id=${lookupParam}`
-
-      // Keep the QR image and URL constant for this profile even as medical details change
-      if (staticUrl !== qrSlugUrl || !qrDataUrl) {
-        const dataUrl = await QRCode.toDataURL(staticUrl, { width: 180, margin: 1 })
-        setQrSlugUrl(staticUrl)
-        setQrDataUrl(dataUrl)
-      }
-
-      setEditing(false)
-      setSavedFlash(true)
-      window.setTimeout(() => setSavedFlash(false), 2000)
-    } catch {
-      setQrDataUrl(null)
-      setQrSlugUrl(null)
-    } finally {
-      setQrBusy(false)
-    }
   }
 
   // Adults edit against the live draft; everyone else views persisted values.
@@ -277,17 +237,7 @@ export function ProfileScreen({
           </div>
         )}
 
-        {qrDataUrl && (
-          <section className="rounded-2xl bg-card p-4 shadow-sm">
-            <h2 className="mb-2 text-sm font-bold text-foreground">Public Emergency Snapshot QR</h2>
-            <div className="flex flex-col items-center gap-2 rounded-xl bg-white p-3">
-              <img src={qrDataUrl} alt="Generated Emergency Snapshot QR Code" className="h-44 w-44" />
-            </div>
-            {qrSlugUrl && (
-              <p className="mt-2 break-all text-xs text-muted-foreground">{qrSlugUrl}</p>
-            )}
-          </section>
-        )}
+        <ProfileEmergencyCard cardId={user.cardId} />
 
         {/* Personal information */}
         <section className="rounded-2xl bg-card p-4 shadow-sm">
@@ -463,15 +413,6 @@ export function ProfileScreen({
             >
               <Save className="h-4 w-4" />
               Save Changes
-            </button>
-            <button
-              type="button"
-              onClick={generateSnapshotQr}
-              disabled={qrBusy}
-              className="flex items-center justify-center gap-2 rounded-xl border border-primary/30 bg-card px-4 py-3 text-sm font-semibold text-primary shadow-sm transition hover:bg-primary/5 disabled:opacity-60"
-            >
-              <QrCode className="h-4 w-4" />
-              {qrBusy ? "Generating…" : "Generate QR"}
             </button>
           </div>
         )}
