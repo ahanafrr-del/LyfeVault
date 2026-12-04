@@ -18,7 +18,7 @@ export function SegmentationScreen({
   const [saving, setSaving] = useState(false)
   const needsBirthDate = !user.dob
   const age = computeAge(user.dob || dob)
-  const minor = isChildProfile(user) || (!user.dob && age !== null && age < 18)
+  const minor = isChildProfile(user.dob) || (!user.dob && age !== null && age < 18)
   const firstName = user.name.split(" ")[0] || "there"
 
   async function continueToDashboard() {
