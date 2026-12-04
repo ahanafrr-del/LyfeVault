@@ -43,7 +43,7 @@ const TERMS_CLAUSES: { n: number; heading: string; body: string }[] = [
 
 /** Verbatim Privacy Policy, split into a heading + ordered clauses for readable rendering. */
 const PRIVACY_TITLE = "LYFEVAULT PRIVACY POLICY (Effective November 25, 2026)"
-const PRIVACY_CONTACT = process.env.NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL || "privacy@lyfevault.app"
+const PRIVACY_CONTACT = "lyfevault2026@gmail.com"
 const PRIVACY_CLAUSES: { n: number; heading: string; body: string }[] = [
   {
     n: 1,
@@ -78,7 +78,7 @@ const PRIVACY_CLAUSES: { n: number; heading: string; body: string }[] = [
   {
     n: 7,
     heading: "Updates & Privacy Grievances",
-    body: `We will revise this policy when our practices change. For privacy questions or grievances, contact the LyfeVault privacy officer at ${PRIVACY_CONTACT}. Configure a monitored address before production use.`,
+    body: `We will revise this policy when our practices change. For privacy questions or grievances, contact the LyfeVault privacy officer at ${PRIVACY_CONTACT}. Please do not include medical information in your message.`,
   },
 ]
 
@@ -144,6 +144,7 @@ export function LegalFooter({ className = "" }: { className?: string }) {
           Privacy Policy
         </button>
       </div>
+      <a href="mailto:lyfevault2026@gmail.com" className="text-xs font-semibold text-primary underline underline-offset-2">lyfevault2026@gmail.com</a>
       {open && <LegalModal doc={open} onClose={() => setOpen(null)} />}
     </footer>
   )
