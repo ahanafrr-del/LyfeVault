@@ -240,6 +240,17 @@ export function validateParentalCode(code: string): boolean {
   return /[A-Z]/.test(code) && /\d/.test(code) && /[^A-Za-z0-9]/.test(code)
 }
 
+export function buildEmergencySnapshotUrl(cardId: string, origin?: string): string {
+  const normalized = cardId.trim().toUpperCase()
+  const baseOrigin =
+    origin ??
+    (typeof window !== "undefined"
+      ? window.location.origin
+      : process.env.NEXT_PUBLIC_APP_URL ?? "")
+  const params = new URLSearchParams({ card: normalized })
+  return baseOrigin ? `${baseOrigin}/emergency?${params.toString()}` : `/emergency?${params.toString()}`
+}
+
 export function uid(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID()
