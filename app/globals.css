@@ -49,13 +49,13 @@
   color-scheme: dark;
   --lv-bg: #020612;
   --lv-surface: #050d24;
-  --lv-surface-elevated: #1e3a5f;
-  --lv-border: rgba(147, 197, 253, 0.28);
+  --lv-surface-elevated: #365886;
+  --lv-border: rgba(191, 219, 254, 0.28);
   --lv-text: #f8fafc;
-  --lv-text-muted: rgba(203, 213, 225, 0.82);
-  --lv-accent: #2563eb;
+  --lv-text-muted: rgba(226, 232, 240, 0.82);
+  --lv-accent: #3b82f6;
   --lv-accent-hover: #60a5fa;
-  --lv-accent-ink: #ffffff;
+  --lv-accent-ink: #020612;
 
   --background: #020612;
   --foreground: #f8fafc;
@@ -65,29 +65,29 @@
   --popover-foreground: #f8fafc;
   --primary: #3b82f6;
   --primary-foreground: #ffffff;
-  --secondary: #1e3a5f;
-  --secondary-foreground: #f1f5f9;
+  --secondary: #365886;
+  --secondary-foreground: #f8fafc;
   --muted: #091533;
   --muted-foreground: #94a3b8;
   --accent: #60a5fa;
   --accent-foreground: #020612;
   --destructive: #ef4444;
-  --border: rgba(147, 197, 253, 0.28);
+  --border: rgba(191, 219, 254, 0.28);
   --input: #06112b;
   --ring: #60a5fa;
   --chart-1: #3b82f6;
   --chart-2: #60a5fa;
   --chart-3: #1d4ed8;
-  --chart-4: #1e3a5f;
+  --chart-4: #365886;
   --chart-5: #050d24;
   --radius: 1rem;
-  --sidebar: #1e3a5f;
+  --sidebar: #365886;
   --sidebar-foreground: #f8fafc;
   --sidebar-primary: #3b82f6;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #60a5fa;
   --sidebar-accent-foreground: #020612;
-  --sidebar-border: rgba(147, 197, 253, 0.28);
+  --sidebar-border: rgba(191, 219, 254, 0.28);
   --sidebar-ring: #60a5fa;
 }
 
@@ -95,13 +95,13 @@
   color-scheme: dark;
   --lv-bg: #020612;
   --lv-surface: #050d24;
-  --lv-surface-elevated: #1e3a5f;
-  --lv-border: rgba(147, 197, 253, 0.28);
+  --lv-surface-elevated: #365886;
+  --lv-border: rgba(191, 219, 254, 0.28);
   --lv-text: #f8fafc;
-  --lv-text-muted: rgba(203, 213, 225, 0.82);
-  --lv-accent: #2563eb;
+  --lv-text-muted: rgba(226, 232, 240, 0.82);
+  --lv-accent: #3b82f6;
   --lv-accent-hover: #60a5fa;
-  --lv-accent-ink: #ffffff;
+  --lv-accent-ink: #020612;
 
   --background: #020612;
   --foreground: #f8fafc;
@@ -111,29 +111,29 @@
   --popover-foreground: #f8fafc;
   --primary: #3b82f6;
   --primary-foreground: #ffffff;
-  --secondary: #1e3a5f;
-  --secondary-foreground: #f1f5f9;
+  --secondary: #365886;
+  --secondary-foreground: #f8fafc;
   --muted: #091533;
   --muted-foreground: #94a3b8;
   --accent: #60a5fa;
   --accent-foreground: #020612;
   --destructive: #ef4444;
-  --border: rgba(147, 197, 253, 0.28);
+  --border: rgba(191, 219, 254, 0.28);
   --input: #06112b;
   --ring: #60a5fa;
   --chart-1: #3b82f6;
   --chart-2: #60a5fa;
   --chart-3: #1d4ed8;
-  --chart-4: #1e3a5f;
+  --chart-4: #365886;
   --chart-5: #050d24;
   --radius: 1rem;
-  --sidebar: #1e3a5f;
+  --sidebar: #365886;
   --sidebar-foreground: #f8fafc;
   --sidebar-primary: #3b82f6;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #60a5fa;
   --sidebar-accent-foreground: #020612;
-  --sidebar-border: rgba(147, 197, 253, 0.28);
+  --sidebar-border: rgba(191, 219, 254, 0.28);
   --sidebar-ring: #60a5fa;
 }
 
@@ -142,13 +142,13 @@
     color-scheme: dark;
     --lv-bg: #020612;
     --lv-surface: #050d24;
-    --lv-surface-elevated: #1e3a5f;
-    --lv-border: rgba(147, 197, 253, 0.28);
+    --lv-surface-elevated: #365886;
+    --lv-border: rgba(191, 219, 254, 0.28);
     --lv-text: #f8fafc;
-    --lv-text-muted: rgba(203, 213, 225, 0.82);
-    --lv-accent: #2563eb;
+    --lv-text-muted: rgba(226, 232, 240, 0.82);
+    --lv-accent: #3b82f6;
     --lv-accent-hover: #60a5fa;
-    --lv-accent-ink: #ffffff;
+    --lv-accent-ink: #020612;
 
     --background: #020612;
     --foreground: #f8fafc;
@@ -158,29 +158,29 @@
     --popover-foreground: #f8fafc;
     --primary: #3b82f6;
     --primary-foreground: #ffffff;
-    --secondary: #1e3a5f;
-    --secondary-foreground: #f1f5f9;
+    --secondary: #365886;
+    --secondary-foreground: #f8fafc;
     --muted: #091533;
     --muted-foreground: #94a3b8;
     --accent: #60a5fa;
     --accent-foreground: #020612;
     --destructive: #ef4444;
-    --border: rgba(147, 197, 253, 0.28);
+    --border: rgba(191, 219, 254, 0.28);
     --input: #06112b;
     --ring: #60a5fa;
     --chart-1: #3b82f6;
     --chart-2: #60a5fa;
     --chart-3: #1d4ed8;
-    --chart-4: #1e3a5f;
+    --chart-4: #365886;
     --chart-5: #050d24;
     --radius: 1rem;
-    --sidebar: #1e3a5f;
+    --sidebar: #365886;
     --sidebar-foreground: #f8fafc;
     --sidebar-primary: #3b82f6;
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #60a5fa;
     --sidebar-accent-foreground: #020612;
-    --sidebar-border: rgba(147, 197, 253, 0.28);
+    --sidebar-border: rgba(191, 219, 254, 0.28);
     --sidebar-ring: #60a5fa;
   }
 }
@@ -196,24 +196,24 @@
   }
 }
 
-/* Lighter top and bottom bars for clear separation */
+/* Light top bar & bottom bar */
 .lv-topbar-light {
-  background: linear-gradient(180deg, #2b4c7e 0%, #1e3a5f 100%);
-  border-bottom: 1px solid rgba(191, 219, 254, 0.28);
+  background: linear-gradient(180deg, #4b73a8 0%, #365886 100%);
+  border-bottom: 1px solid rgba(219, 234, 254, 0.32);
   color: #f8fafc;
 }
 
 .lv-bottombar-light {
-  background: linear-gradient(180deg, #1e3a5f 0%, #2b4c7e 100%);
-  border-top: 1px solid rgba(191, 219, 254, 0.28);
+  background: linear-gradient(180deg, #365886 0%, #4b73a8 100%);
+  border-top: 1px solid rgba(219, 234, 254, 0.32);
   color: #f8fafc;
 }
 
-/* Very dark navy blue middle section */
+/* Very dark navy blue middle section (where logo sits) */
 .lv-hero-dark-blue {
   background:
     radial-gradient(circle at 50% 35%, rgba(29, 78, 216, 0.14) 0%, rgba(2, 6, 18, 0) 65%),
-    linear-gradient(180deg, #040b1e 0%, #020612 58%, #01030a 100%);
+    linear-gradient(180deg, #040c24 0%, #020612 60%, #01030a 100%);
 }
 
 body:has(main[data-app-shell]) > header,
