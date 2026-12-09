@@ -47,74 +47,142 @@
 
 :root {
   color-scheme: dark;
-  --background: #020611;
+  --lv-bg: #020612;
+  --lv-surface: #050d24;
+  --lv-surface-elevated: #1e3a5f;
+  --lv-border: rgba(147, 197, 253, 0.28);
+  --lv-text: #f8fafc;
+  --lv-text-muted: rgba(203, 213, 225, 0.82);
+  --lv-accent: #2563eb;
+  --lv-accent-hover: #60a5fa;
+  --lv-accent-ink: #ffffff;
+
+  --background: #020612;
   --foreground: #f8fafc;
-  --card: #061026;
+  --card: #050d24;
   --card-foreground: #f8fafc;
-  --popover: #061026;
+  --popover: #050d24;
   --popover-foreground: #f8fafc;
-  --primary: #38bdf8;
-  --primary-foreground: #020611;
-  --secondary: #132640;
-  --secondary-foreground: #e2e8f0;
-  --muted: #0b1933;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #1e3a5f;
+  --secondary-foreground: #f1f5f9;
+  --muted: #091533;
   --muted-foreground: #94a3b8;
-  --accent: #2563eb;
-  --accent-foreground: #ffffff;
+  --accent: #60a5fa;
+  --accent-foreground: #020612;
   --destructive: #ef4444;
-  --border: rgba(148, 163, 184, 0.22);
-  --input: #07132b;
-  --ring: #38bdf8;
-  --chart-1: #38bdf8;
-  --chart-2: #2563eb;
+  --border: rgba(147, 197, 253, 0.28);
+  --input: #06112b;
+  --ring: #60a5fa;
+  --chart-1: #3b82f6;
+  --chart-2: #60a5fa;
   --chart-3: #1d4ed8;
-  --chart-4: #132640;
-  --chart-5: #061026;
+  --chart-4: #1e3a5f;
+  --chart-5: #050d24;
   --radius: 1rem;
-  --sidebar: #132640;
+  --sidebar: #1e3a5f;
   --sidebar-foreground: #f8fafc;
-  --sidebar-primary: #38bdf8;
-  --sidebar-primary-foreground: #020611;
-  --sidebar-accent: #2563eb;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgba(148, 163, 184, 0.22);
-  --sidebar-ring: #38bdf8;
+  --sidebar-primary: #3b82f6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #60a5fa;
+  --sidebar-accent-foreground: #020612;
+  --sidebar-border: rgba(147, 197, 253, 0.28);
+  --sidebar-ring: #60a5fa;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #020611;
+  --lv-bg: #020612;
+  --lv-surface: #050d24;
+  --lv-surface-elevated: #1e3a5f;
+  --lv-border: rgba(147, 197, 253, 0.28);
+  --lv-text: #f8fafc;
+  --lv-text-muted: rgba(203, 213, 225, 0.82);
+  --lv-accent: #2563eb;
+  --lv-accent-hover: #60a5fa;
+  --lv-accent-ink: #ffffff;
+
+  --background: #020612;
   --foreground: #f8fafc;
-  --card: #061026;
+  --card: #050d24;
   --card-foreground: #f8fafc;
-  --popover: #061026;
+  --popover: #050d24;
   --popover-foreground: #f8fafc;
-  --primary: #38bdf8;
-  --primary-foreground: #020611;
-  --secondary: #132640;
-  --secondary-foreground: #e2e8f0;
-  --muted: #0b1933;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #1e3a5f;
+  --secondary-foreground: #f1f5f9;
+  --muted: #091533;
   --muted-foreground: #94a3b8;
-  --accent: #2563eb;
-  --accent-foreground: #ffffff;
+  --accent: #60a5fa;
+  --accent-foreground: #020612;
   --destructive: #ef4444;
-  --border: rgba(148, 163, 184, 0.22);
-  --input: #07132b;
-  --ring: #38bdf8;
-  --chart-1: #38bdf8;
-  --chart-2: #2563eb;
+  --border: rgba(147, 197, 253, 0.28);
+  --input: #06112b;
+  --ring: #60a5fa;
+  --chart-1: #3b82f6;
+  --chart-2: #60a5fa;
   --chart-3: #1d4ed8;
-  --chart-4: #132640;
-  --chart-5: #061026;
+  --chart-4: #1e3a5f;
+  --chart-5: #050d24;
   --radius: 1rem;
-  --sidebar: #132640;
+  --sidebar: #1e3a5f;
   --sidebar-foreground: #f8fafc;
-  --sidebar-primary: #38bdf8;
-  --sidebar-primary-foreground: #020611;
-  --sidebar-accent: #2563eb;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgba(148, 163, 184, 0.22);
-  --sidebar-ring: #38bdf8;
+  --sidebar-primary: #3b82f6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #60a5fa;
+  --sidebar-accent-foreground: #020612;
+  --sidebar-border: rgba(147, 197, 253, 0.28);
+  --sidebar-ring: #60a5fa;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    color-scheme: dark;
+    --lv-bg: #020612;
+    --lv-surface: #050d24;
+    --lv-surface-elevated: #1e3a5f;
+    --lv-border: rgba(147, 197, 253, 0.28);
+    --lv-text: #f8fafc;
+    --lv-text-muted: rgba(203, 213, 225, 0.82);
+    --lv-accent: #2563eb;
+    --lv-accent-hover: #60a5fa;
+    --lv-accent-ink: #ffffff;
+
+    --background: #020612;
+    --foreground: #f8fafc;
+    --card: #050d24;
+    --card-foreground: #f8fafc;
+    --popover: #050d24;
+    --popover-foreground: #f8fafc;
+    --primary: #3b82f6;
+    --primary-foreground: #ffffff;
+    --secondary: #1e3a5f;
+    --secondary-foreground: #f1f5f9;
+    --muted: #091533;
+    --muted-foreground: #94a3b8;
+    --accent: #60a5fa;
+    --accent-foreground: #020612;
+    --destructive: #ef4444;
+    --border: rgba(147, 197, 253, 0.28);
+    --input: #06112b;
+    --ring: #60a5fa;
+    --chart-1: #3b82f6;
+    --chart-2: #60a5fa;
+    --chart-3: #1d4ed8;
+    --chart-4: #1e3a5f;
+    --chart-5: #050d24;
+    --radius: 1rem;
+    --sidebar: #1e3a5f;
+    --sidebar-foreground: #f8fafc;
+    --sidebar-primary: #3b82f6;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #60a5fa;
+    --sidebar-accent-foreground: #020612;
+    --sidebar-border: rgba(147, 197, 253, 0.28);
+    --sidebar-ring: #60a5fa;
+  }
 }
 
 @layer base {
@@ -123,32 +191,29 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    background-color: #020611;
-    color: #f8fafc;
+    background-color: var(--lv-bg, #020612);
+    color: var(--lv-text, #f8fafc);
   }
 }
 
-/* Slightly lighter top & bottom bars */
-.lv-bar-light {
-  background: linear-gradient(180deg, #1b3456 0%, #132640 100%);
-  border-color: rgba(148, 163, 184, 0.24);
+/* Lighter top and bottom bars for clear separation */
+.lv-topbar-light {
+  background: linear-gradient(180deg, #2b4c7e 0%, #1e3a5f 100%);
+  border-bottom: 1px solid rgba(191, 219, 254, 0.28);
+  color: #f8fafc;
 }
 
-/* Very dark navy/blue middle canvas that sits cleanly underneath */
-.lv-center-dark {
+.lv-bottombar-light {
+  background: linear-gradient(180deg, #1e3a5f 0%, #2b4c7e 100%);
+  border-top: 1px solid rgba(191, 219, 254, 0.28);
+  color: #f8fafc;
+}
+
+/* Very dark navy blue middle section */
+.lv-hero-dark-blue {
   background:
-    radial-gradient(circle at 50% 32%, rgba(29, 78, 216, 0.16) 0%, rgba(2, 6, 17, 0) 60%),
-    linear-gradient(180deg, #040b1c 0%, #020611 55%, #01040c 100%);
-}
-
-/* Round covering over the symbol so it never merges with the dark background */
-.lv-symbol-ring {
-  border-radius: 9999px;
-  background: radial-gradient(circle at 35% 30%, #193152 0%, #09152b 75%);
-  border: 1.5px solid rgba(125, 211, 252, 0.45);
-  box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.55),
-    0 0 0 4px rgba(29, 78, 216, 0.14);
+    radial-gradient(circle at 50% 35%, rgba(29, 78, 216, 0.14) 0%, rgba(2, 6, 18, 0) 65%),
+    linear-gradient(180deg, #040b1e 0%, #020612 58%, #01030a 100%);
 }
 
 body:has(main[data-app-shell]) > header,
