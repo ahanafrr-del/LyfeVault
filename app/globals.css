@@ -47,140 +47,140 @@
 
 :root {
   color-scheme: dark;
-  --lv-bg: #020612;
-  --lv-surface: #050d24;
+  --lv-bg: #020718;
+  --lv-surface: #051029;
   --lv-surface-elevated: #365886;
-  --lv-border: rgba(191, 219, 254, 0.28);
+  --lv-border: rgba(147, 197, 253, 0.28);
   --lv-text: #f8fafc;
   --lv-text-muted: rgba(226, 232, 240, 0.82);
-  --lv-accent: #3b82f6;
+  --lv-accent: #2563eb;
   --lv-accent-hover: #60a5fa;
-  --lv-accent-ink: #020612;
+  --lv-accent-ink: #ffffff;
 
-  --background: #020612;
+  --background: #020718;
   --foreground: #f8fafc;
-  --card: #050d24;
+  --card: #051029;
   --card-foreground: #f8fafc;
-  --popover: #050d24;
+  --popover: #051029;
   --popover-foreground: #f8fafc;
   --primary: #3b82f6;
   --primary-foreground: #ffffff;
   --secondary: #365886;
   --secondary-foreground: #f8fafc;
-  --muted: #091533;
+  --muted: #091738;
   --muted-foreground: #94a3b8;
   --accent: #60a5fa;
-  --accent-foreground: #020612;
+  --accent-foreground: #020718;
   --destructive: #ef4444;
-  --border: rgba(191, 219, 254, 0.28);
-  --input: #06112b;
+  --border: rgba(147, 197, 253, 0.28);
+  --input: #061330;
   --ring: #60a5fa;
   --chart-1: #3b82f6;
   --chart-2: #60a5fa;
   --chart-3: #1d4ed8;
   --chart-4: #365886;
-  --chart-5: #050d24;
+  --chart-5: #051029;
   --radius: 1rem;
   --sidebar: #365886;
   --sidebar-foreground: #f8fafc;
   --sidebar-primary: #3b82f6;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #60a5fa;
-  --sidebar-accent-foreground: #020612;
-  --sidebar-border: rgba(191, 219, 254, 0.28);
+  --sidebar-accent-foreground: #020718;
+  --sidebar-border: rgba(147, 197, 253, 0.28);
   --sidebar-ring: #60a5fa;
 }
 
 .dark {
   color-scheme: dark;
-  --lv-bg: #020612;
-  --lv-surface: #050d24;
+  --lv-bg: #020718;
+  --lv-surface: #051029;
   --lv-surface-elevated: #365886;
-  --lv-border: rgba(191, 219, 254, 0.28);
+  --lv-border: rgba(147, 197, 253, 0.28);
   --lv-text: #f8fafc;
   --lv-text-muted: rgba(226, 232, 240, 0.82);
-  --lv-accent: #3b82f6;
+  --lv-accent: #2563eb;
   --lv-accent-hover: #60a5fa;
-  --lv-accent-ink: #020612;
+  --lv-accent-ink: #ffffff;
 
-  --background: #020612;
+  --background: #020718;
   --foreground: #f8fafc;
-  --card: #050d24;
+  --card: #051029;
   --card-foreground: #f8fafc;
-  --popover: #050d24;
+  --popover: #051029;
   --popover-foreground: #f8fafc;
   --primary: #3b82f6;
   --primary-foreground: #ffffff;
   --secondary: #365886;
   --secondary-foreground: #f8fafc;
-  --muted: #091533;
+  --muted: #091738;
   --muted-foreground: #94a3b8;
   --accent: #60a5fa;
-  --accent-foreground: #020612;
+  --accent-foreground: #020718;
   --destructive: #ef4444;
-  --border: rgba(191, 219, 254, 0.28);
-  --input: #06112b;
+  --border: rgba(147, 197, 253, 0.28);
+  --input: #061330;
   --ring: #60a5fa;
   --chart-1: #3b82f6;
   --chart-2: #60a5fa;
   --chart-3: #1d4ed8;
   --chart-4: #365886;
-  --chart-5: #050d24;
+  --chart-5: #051029;
   --radius: 1rem;
   --sidebar: #365886;
   --sidebar-foreground: #f8fafc;
   --sidebar-primary: #3b82f6;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #60a5fa;
-  --sidebar-accent-foreground: #020612;
-  --sidebar-border: rgba(191, 219, 254, 0.28);
+  --sidebar-accent-foreground: #020718;
+  --sidebar-border: rgba(147, 197, 253, 0.28);
   --sidebar-ring: #60a5fa;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
     color-scheme: dark;
-    --lv-bg: #020612;
-    --lv-surface: #050d24;
+    --lv-bg: #020718;
+    --lv-surface: #051029;
     --lv-surface-elevated: #365886;
-    --lv-border: rgba(191, 219, 254, 0.28);
+    --lv-border: rgba(147, 197, 253, 0.28);
     --lv-text: #f8fafc;
     --lv-text-muted: rgba(226, 232, 240, 0.82);
-    --lv-accent: #3b82f6;
+    --lv-accent: #2563eb;
     --lv-accent-hover: #60a5fa;
-    --lv-accent-ink: #020612;
+    --lv-accent-ink: #ffffff;
 
-    --background: #020612;
+    --background: #020718;
     --foreground: #f8fafc;
-    --card: #050d24;
+    --card: #051029;
     --card-foreground: #f8fafc;
-    --popover: #050d24;
+    --popover: #051029;
     --popover-foreground: #f8fafc;
     --primary: #3b82f6;
     --primary-foreground: #ffffff;
     --secondary: #365886;
     --secondary-foreground: #f8fafc;
-    --muted: #091533;
+    --muted: #091738;
     --muted-foreground: #94a3b8;
     --accent: #60a5fa;
-    --accent-foreground: #020612;
+    --accent-foreground: #020718;
     --destructive: #ef4444;
-    --border: rgba(191, 219, 254, 0.28);
-    --input: #06112b;
+    --border: rgba(147, 197, 253, 0.28);
+    --input: #061330;
     --ring: #60a5fa;
     --chart-1: #3b82f6;
     --chart-2: #60a5fa;
     --chart-3: #1d4ed8;
     --chart-4: #365886;
-    --chart-5: #050d24;
+    --chart-5: #051029;
     --radius: 1rem;
     --sidebar: #365886;
     --sidebar-foreground: #f8fafc;
     --sidebar-primary: #3b82f6;
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #60a5fa;
-    --sidebar-accent-foreground: #020612;
-    --sidebar-border: rgba(191, 219, 254, 0.28);
+    --sidebar-accent-foreground: #020718;
+    --sidebar-border: rgba(147, 197, 253, 0.28);
     --sidebar-ring: #60a5fa;
   }
 }
@@ -191,12 +191,12 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    background-color: var(--lv-bg, #020612);
-    color: var(--lv-text, #f8fafc);
+    background-color: #020718;
+    color: #f8fafc;
   }
 }
 
-/* Light top bar & bottom bar */
+/* Lighter top and bottom bars */
 .lv-topbar-light {
   background: linear-gradient(180deg, #4b73a8 0%, #365886 100%);
   border-bottom: 1px solid rgba(219, 234, 254, 0.32);
@@ -209,11 +209,11 @@
   color: #f8fafc;
 }
 
-/* Very dark navy blue middle section (where logo sits) */
+/* Deep dark navy blue hero/welcome screen */
 .lv-hero-dark-blue {
   background:
-    radial-gradient(circle at 50% 35%, rgba(29, 78, 216, 0.14) 0%, rgba(2, 6, 18, 0) 65%),
-    linear-gradient(180deg, #040c24 0%, #020612 60%, #01030a 100%);
+    radial-gradient(circle at 50% 35%, rgba(30, 64, 175, 0.18) 0%, rgba(2, 7, 24, 0) 62%),
+    linear-gradient(180deg, #051029 0%, #020718 58%, #01040e 100%);
 }
 
 body:has(main[data-app-shell]) > header,
