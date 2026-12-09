@@ -209,11 +209,19 @@
   color: #f8fafc;
 }
 
-/* Deep dark navy blue hero/welcome screen */
+/* Deep dark navy blue middle section */
 .lv-hero-dark-blue {
   background:
     radial-gradient(circle at 50% 35%, rgba(30, 64, 175, 0.18) 0%, rgba(2, 7, 24, 0) 62%),
     linear-gradient(180deg, #051029 0%, #020718 58%, #01040e 100%);
+}
+
+/* Converts the #3B82F6 hero/container to dark navy blue */
+[class*="flex-col"][class*="items-center"][class*="justify-between"][class*="overflow-hidden"] {
+  background-color: #020718 !important;
+  background-image:
+    radial-gradient(circle at 50% 35%, rgba(30, 64, 175, 0.18) 0%, rgba(2, 7, 24, 0) 62%),
+    linear-gradient(180deg, #051029 0%, #020718 58%, #01040e 100%) !important;
 }
 
 body:has(main[data-app-shell]) > header,
