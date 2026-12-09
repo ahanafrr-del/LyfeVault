@@ -216,12 +216,319 @@
     linear-gradient(180deg, #051029 0%, #020718 58%, #01040e 100%);
 }
 
-/* Converts the #3B82F6 hero/container to dark navy blue */
+/* Converts bright blue hero/container (#3B82F6) to dark navy blue */
 [class*="flex-col"][class*="items-center"][class*="justify-between"][class*="overflow-hidden"] {
   background-color: #020718 !important;
   background-image:
     radial-gradient(circle at 50% 35%, rgba(30, 64, 175, 0.18) 0%, rgba(2, 7, 24, 0) 62%),
     linear-gradient(180deg, #051029 0%, #020718 58%, #01040e 100%) !important;
+}
+
+/* Darken the Hello greeting banner, Emergency Snapshot panel, and inner metric tiles */
+[class*="bg-blue-600"],
+[class*="bg-blue-500"],
+[class*="bg-sky-600"],
+[class*="bg-sky-500"] {
+  background-color: #06122c !important;
+  border-color: rgba(96, 165, 250, 0.25) !important;
+  color: #f8fafc !important;
+}
+
+[class*="bg-blue-500/"],
+[class*="bg-blue-600/"],
+[class*="bg-sky-500/"],
+[class*="bg-sky-600/"] {
+  background-color: rgba(10, 25, 58, 0.85) !important;
+  border-color: rgba(96, 165, 250, 0.22) !important;
+}
+
+body:has(main[data-app-shell]) > header,
+body:has(main[data-app-shell]) > footer {
+  display: none;
+}
+
+@keyframes mv-scan {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(11rem);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes mv-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mv-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.mv-scan {
+  animation: mv-scan 2s ease-in-out infinite;
+}
+.mv-slide-up {
+  animation: mv-slide-up 0.35s ease-out both;
+}
+.mv-fade-in {
+  animation: mv-fade-in 0.3s ease-out both;
+}@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: dark;
+  --lv-bg: #020718;
+  --lv-surface: #051029;
+  --lv-surface-elevated: #365886;
+  --lv-border: rgba(147, 197, 253, 0.28);
+  --lv-text: #f8fafc;
+  --lv-text-muted: rgba(226, 232, 240, 0.82);
+  --lv-accent: #2563eb;
+  --lv-accent-hover: #60a5fa;
+  --lv-accent-ink: #ffffff;
+
+  --background: #020718;
+  --foreground: #f8fafc;
+  --card: #051029;
+  --card-foreground: #f8fafc;
+  --popover: #051029;
+  --popover-foreground: #f8fafc;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #365886;
+  --secondary-foreground: #f8fafc;
+  --muted: #091738;
+  --muted-foreground: #94a3b8;
+  --accent: #60a5fa;
+  --accent-foreground: #020718;
+  --destructive: #ef4444;
+  --border: rgba(147, 197, 253, 0.28);
+  --input: #061330;
+  --ring: #60a5fa;
+  --chart-1: #3b82f6;
+  --chart-2: #60a5fa;
+  --chart-3: #1d4ed8;
+  --chart-4: #365886;
+  --chart-5: #051029;
+  --radius: 1rem;
+  --sidebar: #365886;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: #3b82f6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #60a5fa;
+  --sidebar-accent-foreground: #020718;
+  --sidebar-border: rgba(147, 197, 253, 0.28);
+  --sidebar-ring: #60a5fa;
+}
+
+.dark {
+  color-scheme: dark;
+  --lv-bg: #020718;
+  --lv-surface: #051029;
+  --lv-surface-elevated: #365886;
+  --lv-border: rgba(147, 197, 253, 0.28);
+  --lv-text: #f8fafc;
+  --lv-text-muted: rgba(226, 232, 240, 0.82);
+  --lv-accent: #2563eb;
+  --lv-accent-hover: #60a5fa;
+  --lv-accent-ink: #ffffff;
+
+  --background: #020718;
+  --foreground: #f8fafc;
+  --card: #051029;
+  --card-foreground: #f8fafc;
+  --popover: #051029;
+  --popover-foreground: #f8fafc;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #365886;
+  --secondary-foreground: #f8fafc;
+  --muted: #091738;
+  --muted-foreground: #94a3b8;
+  --accent: #60a5fa;
+  --accent-foreground: #020718;
+  --destructive: #ef4444;
+  --border: rgba(147, 197, 253, 0.28);
+  --input: #061330;
+  --ring: #60a5fa;
+  --chart-1: #3b82f6;
+  --chart-2: #60a5fa;
+  --chart-3: #1d4ed8;
+  --chart-4: #365886;
+  --chart-5: #051029;
+  --radius: 1rem;
+  --sidebar: #365886;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: #3b82f6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #60a5fa;
+  --sidebar-accent-foreground: #020718;
+  --sidebar-border: rgba(147, 197, 253, 0.28);
+  --sidebar-ring: #60a5fa;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    color-scheme: dark;
+    --lv-bg: #020718;
+    --lv-surface: #051029;
+    --lv-surface-elevated: #365886;
+    --lv-border: rgba(147, 197, 253, 0.28);
+    --lv-text: #f8fafc;
+    --lv-text-muted: rgba(226, 232, 240, 0.82);
+    --lv-accent: #2563eb;
+    --lv-accent-hover: #60a5fa;
+    --lv-accent-ink: #ffffff;
+
+    --background: #020718;
+    --foreground: #f8fafc;
+    --card: #051029;
+    --card-foreground: #f8fafc;
+    --popover: #051029;
+    --popover-foreground: #f8fafc;
+    --primary: #3b82f6;
+    --primary-foreground: #ffffff;
+    --secondary: #365886;
+    --secondary-foreground: #f8fafc;
+    --muted: #091738;
+    --muted-foreground: #94a3b8;
+    --accent: #60a5fa;
+    --accent-foreground: #020718;
+    --destructive: #ef4444;
+    --border: rgba(147, 197, 253, 0.28);
+    --input: #061330;
+    --ring: #60a5fa;
+    --chart-1: #3b82f6;
+    --chart-2: #60a5fa;
+    --chart-3: #1d4ed8;
+    --chart-4: #365886;
+    --chart-5: #051029;
+    --radius: 1rem;
+    --sidebar: #365886;
+    --sidebar-foreground: #f8fafc;
+    --sidebar-primary: #3b82f6;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #60a5fa;
+    --sidebar-accent-foreground: #020718;
+    --sidebar-border: rgba(147, 197, 253, 0.28);
+    --sidebar-ring: #60a5fa;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    background-color: #020718;
+    color: #f8fafc;
+  }
+}
+
+/* Lighter top and bottom bars */
+.lv-topbar-light {
+  background: linear-gradient(180deg, #4b73a8 0%, #365886 100%);
+  border-bottom: 1px solid rgba(219, 234, 254, 0.32);
+  color: #f8fafc;
+}
+
+.lv-bottombar-light {
+  background: linear-gradient(180deg, #365886 0%, #4b73a8 100%);
+  border-top: 1px solid rgba(219, 234, 254, 0.32);
+  color: #f8fafc;
+}
+
+/* Deep dark navy blue middle section */
+.lv-hero-dark-blue {
+  background:
+    radial-gradient(circle at 50% 35%, rgba(30, 64, 175, 0.18) 0%, rgba(2, 7, 24, 0) 62%),
+    linear-gradient(180deg, #051029 0%, #020718 58%, #01040e 100%);
+}
+
+/* Converts bright blue hero/container (#3B82F6) to dark navy blue */
+[class*="flex-col"][class*="items-center"][class*="justify-between"][class*="overflow-hidden"] {
+  background-color: #020718 !important;
+  background-image:
+    radial-gradient(circle at 50% 35%, rgba(30, 64, 175, 0.18) 0%, rgba(2, 7, 24, 0) 62%),
+    linear-gradient(180deg, #051029 0%, #020718 58%, #01040e 100%) !important;
+}
+
+/* Darken the Hello greeting banner, Emergency Snapshot panel, and inner metric tiles */
+[class*="bg-blue-600"],
+[class*="bg-blue-500"],
+[class*="bg-sky-600"],
+[class*="bg-sky-500"] {
+  background-color: #06122c !important;
+  border-color: rgba(96, 165, 250, 0.25) !important;
+  color: #f8fafc !important;
+}
+
+[class*="bg-blue-500/"],
+[class*="bg-blue-600/"],
+[class*="bg-sky-500/"],
+[class*="bg-sky-600/"] {
+  background-color: rgba(10, 25, 58, 0.85) !important;
+  border-color: rgba(96, 165, 250, 0.22) !important;
 }
 
 body:has(main[data-app-shell]) > header,
