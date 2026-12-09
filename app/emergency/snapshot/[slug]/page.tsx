@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js"
+import { EmergencySnapshotExtras } from "@/components/medivault/emergency-snapshot-extras"
 
 export const dynamic = "force-dynamic"
 
@@ -146,6 +147,8 @@ export default async function EmergencySnapshotPage({
     }
   }
 
+  const resolvedCardId = profile?.card_id || normalizedCardId || slug
+
   return (
     <main className="mx-auto min-h-screen max-w-md bg-slate-50 p-4 text-slate-900">
       <div className="rounded-2xl border border-red-200 bg-white p-5 shadow-sm">
@@ -158,7 +161,7 @@ export default async function EmergencySnapshotPage({
             <p className="text-xs text-slate-500">
               Card ID:{" "}
               <span className="font-mono font-semibold">
-                {profile?.card_id || normalizedCardId || slug}
+                {resolvedCardId}
               </span>
             </p>
           </div>
@@ -239,6 +242,8 @@ export default async function EmergencySnapshotPage({
             </div>
           </div>
         )}
+
+        <EmergencySnapshotExtras cardId={resolvedCardId} />
       </div>
     </main>
   )
